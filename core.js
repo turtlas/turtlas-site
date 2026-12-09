@@ -384,6 +384,7 @@ window.NB = (function () {
     for (const e of L) { const used = new Set([...e.neighbours].map(n => ATLAS.get(n)).filter(v => v != null)); let c = 0, h = 0; for (const ch of e.name) h = (h * 31 + ch.charCodeAt(0)) >>> 0; c = h % PAL.length; for (let t = 0; t < PAL.length && used.has(c); t++) c = (c + 1) % PAL.length; ATLAS.set(e.name, c); }
     return ATLAS;
   };
+  const wrapLon = r => ((r + 180) % 360 + 360) % 360 - 180;
   class WorldMap {
     constructor(el, o = {}) {
       this.el = el; this.o = o; this.canvas = document.createElement('canvas'); this.canvas.className = 'mapcanvas'; el.appendChild(this.canvas);
@@ -391,7 +392,7 @@ window.NB = (function () {
       this.ctx = this.canvas.getContext('2d'); this.pk = document.createElement('canvas'); this.pctx = this.pk.getContext('2d', {willReadFrequently:true});
       this.bmp = document.createElement('canvas'); this.bctx = this.bmp.getContext('2d');
       this.proj = d3.geoNaturalEarth1(); this.path = d3.geoPath(this.proj, this.ctx); this.bpath = d3.geoPath(this.proj, this.bctx); this.ppath = d3.geoPath(this.proj, this.pctx);
-      this.user = {k:1, dx:0, dy:0}; this.hovered = null; this.sel = null; this.marks = {}; this.pins = []; this.caps = false; this.ver = 0;
+      this.user = {k:1, dx:0, dy:0, rot:0}; this.hovered = null; this.sel = null; this.marks = {}; this.pins = []; this.caps = false; this.ver = 0;
       this.moved = false; this.travel = 0; this.W = 0; this.H = 0; this.dead = false; this.capPts = []; this.ptrs = new Map(); this.baseKey = ''; this.pickKey = ''; this.gesture = 0; this.raf = 0; this.anim = null;
       this.layer = null; this.lmarks = {}; this.lsel = null; this.lhov = null; this.llabels = new Set(); this.lkey = '';
       this.mstyle = 'plain'; this.showLabels = false; this.dots = [];
@@ -408,12 +409,12 @@ window.NB = (function () {
       c.addEventListener('pointermove', e => {
         const r = c.getBoundingClientRect(), prev = ptrs.get(e.pointerId);
         if (!prev) { if (e.pointerType === 'mouse') this.hover(e.clientX - r.left, e.clientY - r.top); return; }
-        if (ptrs.size === 1) { const dx = e.clientX - prev[0], dy = e.clientY - prev[1]; this.travel += Math.abs(dx) + Math.abs(dy); if (this.travel > 6) { this.moved = true; this.user.dx += dx; this.user.dy += dy; this.go(); } }
+        if (ptrs.size === 1) { const dx = e.clientX - prev[0], dy = e.clientY - prev[1]; this.travel += Math.abs(dx) + Math.abs(dy); if (this.travel > 6) { this.moved = true; this.pan(dx, dy); this.go(); } }
         else if (ptrs.size === 2) {
           const other = [...ptrs.entries()].find(([id]) => id !== e.pointerId)[1];
           const d0 = Math.hypot(prev[0] - other[0], prev[1] - other[1]), d1 = Math.hypot(e.clientX - other[0], e.clientY - other[1]);
           const m0 = [(prev[0] + other[0]) / 2, (prev[1] + other[1]) / 2], m1 = [(e.clientX + other[0]) / 2, (e.clientY + other[1]) / 2];
-          this.moved = true; this.user.dx += m1[0] - m0[0]; this.user.dy += m1[1] - m0[1]; if (d0 > 0) this.zoomAt(m1[0] - r.left, m1[1] - r.top, d1 / d0); this.go();
+          this.moved = true; this.pan(m1[0] - m0[0], m1[1] - m0[1]); if (d0 > 0) this.zoomAt(m1[0] - r.left, m1[1] - r.top, d1 / d0); this.go();
         }
         ptrs.set(e.pointerId, [e.clientX, e.clientY]);
       });
@@ -422,7 +423,7 @@ window.NB = (function () {
       c.addEventListener('dblclick', e => { const r = c.getBoundingClientRect(); this.nudge(e.clientX - r.left, e.clientY - r.top, 2.2); });
       c.addEventListener('click', e => {
         if (this.moved) return; const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-        this.o.onClick && this.o.onClick({hit:this.hitAt(x, y), ll:this.proj.invert([x, y]), x, y});
+        this.setProj(); this.o.onClick && this.o.onClick({hit:this.hitAt(x, y), ll:this.proj.invert([this.normX(x), y]), x, y});
       });
       const zc = this.zc = document.createElement('div'); zc.className = 'zoomctl';
       const mk = (t, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-label', label); b.onclick = fn; zc.appendChild(b); };
@@ -437,17 +438,36 @@ window.NB = (function () {
       const r = this.el.getBoundingClientRect(); this.W = r.width; this.H = r.height; if (!this.W || !this.H) return;
       const d = Math.min(2, window.devicePixelRatio || 1);
       for (const [cv, w, h] of [[this.canvas, this.W * d, this.H * d], [this.bmp, this.W * d, this.H * d], [this.pk, this.W, this.H]]) { cv.width = Math.round(w); cv.height = Math.round(h); }
-      this.proj.fitExtent([[6, 6], [this.W - 6, this.H - 6]], {type:'Sphere'}); this.b = {s:this.proj.scale(), t:this.proj.translate()}; this.baseKey = ''; this.draw();
+      this.proj.fitExtent([[6, 6], [this.W - 6, this.H - 6]], {type:'Sphere'}); this.proj.rotate([0, 0]); this.b = {s:this.proj.scale(), t:this.proj.translate()}; this.ww0 = this.proj([179.999, 0])[0] - this.proj([-179.999, 0])[0]; this.hh0 = this.proj([0, -90])[1] - this.proj([0, 90])[1]; this.baseKey = ''; this.draw();
     }
     /* ---- smooth motion: while moving we scale a cached picture of the map; the sharp redraw happens when motion stops ---- */
     go(now) { if (now) { this.draw(); return; } this.gesture = 1; clearTimeout(this.settleT); this.settleT = setTimeout(() => { this.gesture = 0; this.go(true); }, 130); if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.draw(); }); }
+    /* ---- the map wraps around the world like GeoGuessr: panning sideways turns the globe (rot), so nothing ever runs out ---- */
+    ww() { return (this.ww0 || this.W) * this.user.k; }
+    normX(x) { const ww = this.ww(), left = this.b.t[0] + this.user.dx - ww / 2; return left + (((x - left) % ww) + ww) % ww; }
+    pxPerDeg() {
+      this.setProj(); const ll = this.proj.invert([this.W / 2, this.H / 2]) || [0, 0], a = this.proj(ll), q = this.proj([ll[0] + .5, ll[1]]); let d = (q[0] - a[0]) * 2;
+      if (!(d > 0 && d < this.ww())) d = this.ww() / 360; return d;
+    }
+    pan(px, py) { const u = this.user, d = this.pxPerDeg(); u.rot = wrapLon(u.rot + px / d); u.dy += py; }
+    normView() {
+      const u = this.user; u.rot = wrapLon(u.rot || 0); u.dx = 0; if (!this.hh0) return;
+      const hs = this.hh0 * u.k, t1 = this.b.t[1];
+      if (hs <= this.H - 12) u.dy = 0; else u.dy = Math.max(this.H - 6 - hs / 2 - t1, Math.min(6 + hs / 2 - t1, u.dy));
+    }
     zoomAt(x, y, f) {
-      if (!this.b) return; const u = this.user, k2 = Math.max(.8, Math.min(80, u.k * f)); f = k2 / u.k; const t = this.b.t;
-      u.dx = x - t[0] - f * (x - t[0] - u.dx); u.dy = y - t[1] - f * (y - t[1] - u.dy); u.k = k2;
+      if (!this.b) return; const u = this.user, k2 = Math.max(1, Math.min(80, u.k * f)); f = k2 / u.k; if (f === 1) return; const t = this.b.t;
+      this.setProj(); const ll = this.proj.invert([this.normX(x), y]);
+      u.dy = y - t[1] - f * (y - t[1] - u.dy); u.k = k2; this.normView();
+      if (ll && isFinite(ll[0])) {
+        this.setProj(); const p = this.proj(ll); let q = this.proj([ll[0] + .5, ll[1]]), d = (q[0] - p[0]) * 2;
+        if (!(d > 0 && d < this.ww())) { q = this.proj([ll[0] - .5, ll[1]]); d = (p[0] - q[0]) * 2; }
+        if (d > 1e-6) { let off = x - p[0]; const ww = this.ww(); off = ((off % ww) + ww * 1.5) % ww - ww / 2; u.rot = wrapLon(u.rot + off / d); }
+      }
     }
     nudge(x, y, f) {
       const A = this.anim && this.anim.type === 'zoom' ? this.anim : (this.anim = {type:'zoom', kt:this.user.k});
-      A.x = x; A.y = y; A.kt = Math.max(.8, Math.min(80, A.kt * f)); this.step();
+      A.x = x; A.y = y; A.kt = Math.max(1, Math.min(80, A.kt * f)); this.step();
     }
     animateTo(u2, ms = 520) { this.anim = {type:'fly', from:{...this.user}, to:u2, t0:performance.now(), ms}; this.step(); }
     step() {
@@ -461,19 +481,29 @@ window.NB = (function () {
           if (Math.abs(Math.log(A.kt / this.user.k)) < .004) { this.anim = null; this.stepping = false; this.gesture = 0; this.draw(); return; }
         } else {
           const p = Math.min(1, (now - A.t0) / A.ms), e = 1 - Math.pow(1 - p, 3), u = this.user, a = A.from, b2 = A.to;
-          u.k = Math.exp(Math.log(a.k) + (Math.log(b2.k) - Math.log(a.k)) * e); u.dx = a.dx + (b2.dx - a.dx) * e; u.dy = a.dy + (b2.dy - a.dy) * e; this.draw();
+          u.k = Math.exp(Math.log(a.k) + (Math.log(b2.k) - Math.log(a.k)) * e); u.dx = 0; u.dy = a.dy + (b2.dy - a.dy) * e; u.rot = wrapLon((a.rot || 0) + wrapLon((b2.rot || 0) - (a.rot || 0)) * e); this.draw();
           if (p >= 1) { this.anim = null; this.stepping = false; this.gesture = 0; this.draw(); return; }
         }
         requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
     }
-    reset() { this.animateTo({k:1, dx:0, dy:0}); }
+    reset() { this.animateTo({k:1, dx:0, dy:0, rot:0}); }
+    /* fit a set of features, centring the world on them: Oceania is shown whole, with the Pacific in the middle */
+    fitView(fc, pad, maxK) {
+      const c = d3.geoCentroid(fc); let rot = -c[0], tp = null, k = 1, dy = 0;
+      for (let n = 0; n < 2; n++) {
+        tp = d3.geoNaturalEarth1().rotate([rot, 0]).fitExtent([[pad, pad], [this.W - pad, this.H - pad]], fc);
+        const ppd = (tp([179.9, 0])[0] - tp([-179.9, 0])[0]) / 359.8, dev = this.W / 2 - tp.translate()[0];
+        if (n === 0 && ppd > 0) rot = wrapLon(rot - dev / ppd);
+      }
+      k = Math.max(1, Math.min(maxK || 80, tp.scale() / this.b.s)); dy = tp.translate()[1] - this.b.t[1];
+      return {k, dx:0, dy, rot};
+    }
     zoomTo(names) {
       if (!this.b) return; if (!names || !names.length) return this.reset();
       const set = []; for (const n of names) { const e = NB.ents.get(n); for (const i of e.focus) set.push(NB.geo.feats[i]); }
-      const tp = d3.geoNaturalEarth1().fitExtent([[24, 24], [this.W - 24, this.H - 24]], {type:'FeatureCollection', features:set});
-      this.animateTo({k:tp.scale() / this.b.s, dx:tp.translate()[0] - this.b.t[0], dy:tp.translate()[1] - this.b.t[1]});
+      this.animateTo(this.fitView({type:'FeatureCollection', features:set}, 24));
     }
 
     /* ---- physical-geography layer (seas, rivers, lakes, mountains) ---- */
@@ -518,6 +548,22 @@ window.NB = (function () {
       }
     }
     layerHit(x, y) {
+      if (this.layer.kind === 'sea') {
+        /* seas are tested on the globe itself (not the drawn picture), so polygons that wrap round the pole or cross the date line still answer correctly */
+        const ll = this.proj.invert([x, y]); if (!ll || !isFinite(ll[0])) return null;
+        const south = ll[1] < -60; let first = null;
+        for (let j = this.layer.order.length - 1; j >= 0; j--) {
+          const it = this.layer.order[j]; const bb = it._gb || (it._gb = d3.geoBounds(it._f)), lon = ll[0], lat = ll[1];
+          if (lat < bb[0][1] - 1 || lat > bb[1][1] + 1) continue;
+          const inLon = bb[0][0] <= bb[1][0] ? (lon >= bb[0][0] - 1 && lon <= bb[1][0] + 1) : (lon >= bb[0][0] - 1 || lon <= bb[1][0] + 1);
+          if (!inLon || !d3.geoContains(it._f, ll)) continue;
+          if (south && it.t === 'ocean' && it.id !== 's-southern-ocean') continue;
+          return {type:'feat', item:it};
+        }
+        /* everything south of 60°S that is not one of the small named seas is the Southern Ocean */
+        if (south) { const so = this.layer.items.find(i => i.id === 's-southern-ocean'); if (so) return {type:'feat', item:so}; }
+        return null;
+      }
       const key = this.viewKey() + '|L'; if (this.pickKey !== key) this.buildLayerPick(key);
       const c = this.pctx, k = this.layer.kind, tol = k === 'river' ? 11 : k === 'sea' ? 4 : 8;
       for (let j = this.layer.order.length - 1; j >= 0; j--) {
@@ -533,11 +579,9 @@ window.NB = (function () {
       this.proj.clipExtent(null); this.pickKey = key;
     }
     zoomItem(it) {
-      if (!this.b || !it) return; const bb = d3.geoBounds(it._f), wide = it.t === 'ocean' || it._area > 1.2 || bb[0][0] > bb[1][0] || (bb[1][0] - bb[0][0]) > 120;
+      if (!this.b || !it) return; const bb = d3.geoBounds(it._f), wide = it.t === 'ocean' || it._area > 1.2 || (bb[1][0] - bb[0][0]) > 120 && bb[0][0] <= bb[1][0];
       if (wide) return this.reset();
-      const tp = d3.geoNaturalEarth1().fitExtent([[40, 40], [this.W - 40, this.H - 40]], it._f); const k = Math.min(14, Math.max(1, tp.scale() / this.b.s));
-      const ctr = d3.geoCentroid(it._f), base = d3.geoNaturalEarth1().scale(this.b.s).translate(this.b.t), p = base(ctr);
-      this.animateTo({k, dx:this.W / 2 - this.b.t[0] - k * (p[0] - this.b.t[0]), dy:this.H / 2 - this.b.t[1] - k * (p[1] - this.b.t[1])});
+      const v = this.fitView({type:'FeatureCollection', features:[it._f]}, 40, 14); this.animateTo(v);
     }
     setCaps(v) { this.caps = v; this.go(true); }
     setLabels(v) { if (!this.o.atlas) return; this.showLabels = !!v; if (this.mt) this.mt.style.display = v ? '' : 'none'; this.ver++; this.go(true); }
@@ -590,8 +634,9 @@ window.NB = (function () {
       this.canvas.style.cursor = hit ? 'pointer' : '';
       this.o.onHover && this.o.onHover(hit, {x, y});
     }
-    viewKey() { const u = this.user; return u.k.toFixed(4) + '|' + u.dx.toFixed(1) + '|' + u.dy.toFixed(1) + '|' + this.W + '|' + this.H + '|' + this.ver; }
+    viewKey() { const u = this.user; return u.k.toFixed(4) + '|' + (u.rot || 0).toFixed(3) + '|' + u.dx.toFixed(1) + '|' + u.dy.toFixed(1) + '|' + this.W + '|' + this.H + '|' + this.ver; }
     hitAt(x, y) {
+      x = this.normX(x);
       if (this.layer) return this.layerHit(x, y);
       if (this.caps) { let best = null, bd = Math.min(6, 2.6 + this.user.k * .3) + 3; for (const p of this.capPts) { const dd = Math.hypot(p.x - x, p.y - y); if (dd < bd) { bd = dd; best = p; } } if (best) return {type:'cap', name:best.name}; }
       if (this.dots.length && this.baseKey === this.viewKey()) { let bd = 13, bn = null; for (const p of this.dots) { const dd = Math.hypot(p.x - x, p.y - y); if (dd < bd) { bd = dd; bn = p.name; } } if (bn) return {type:'country', name:bn}; }
@@ -600,7 +645,7 @@ window.NB = (function () {
       if (px[3] === 255 && px[2] === 128) { const n = this.names[px[0] + px[1] * 256 - 1]; if (n) return {type:'country', name:n}; }
       return null;
     }
-    setProj() { const u = this.user; this.proj.precision(u.k > 6 ? .35 : u.k > 2 ? .6 : 1.2); this.proj.scale(this.b.s * u.k).translate([this.b.t[0] + u.dx, this.b.t[1] + u.dy]); }
+    setProj() { const u = this.user; this.proj.precision(u.k > 6 ? .35 : u.k > 2 ? .6 : 1.2); this.proj.rotate([u.rot || 0, 0]).scale(this.b.s * u.k).translate([this.b.t[0] + u.dx, this.b.t[1] + u.dy]); }
     buildPick(key) {
       this.setProj(); const {feats, owner} = NB.geo; this.pctx.clearRect(0, 0, this.pk.width, this.pk.height);
       this.proj.clipExtent([[0, 0], [this.W, this.H]]);
@@ -619,17 +664,18 @@ window.NB = (function () {
       if (!(this.o.atlas && !this.layer)) this.dottedPass(ctx, 'rgba(235,242,255,.9)');
       this.paintExtras(ctx, feats, owner);
       if (this.layer && this.layer.kind !== 'sea') this.paintLayer(ctx, this.bpath);
-      this.proj.clipExtent(null); this.baseKey = key; this.baseView = {k:this.user.k, dx:this.user.dx, dy:this.user.dy};
+      this.proj.clipExtent(null); this.baseKey = key; this.baseView = {k:this.user.k, dy:this.user.dy, rot:this.user.rot || 0}; this.baseCenter = this.proj.invert([this.W / 2, this.H / 2]);
     }
     draw() {
-      if (!this.W || this.dead || !this.b) return; const ctx = this.ctx, d = Math.min(2, window.devicePixelRatio || 1), u = this.user, {feats} = NB.geo, key = this.viewKey();
+      if (!this.W || this.dead || !this.b) return; this.normView(); const ctx = this.ctx, d = Math.min(2, window.devicePixelRatio || 1), u = this.user, {feats} = NB.geo, key = this.viewKey();
       if (this.baseKey !== key && (!this.gesture || !this.baseKey)) this.renderBase(key);
       ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, this.W, this.H);
       if (this.baseKey === key) ctx.drawImage(this.bmp, 0, 0, this.W, this.H);
       else {
-        const v = this.baseView, f = u.k / v.k, t = this.b.t;
-        const Tx = t[0] + u.dx, Ty = t[1] + u.dy, Ox = t[0] + v.dx, Oy = t[1] + v.dy;
-        ctx.setTransform(d * f, 0, 0, d * f, d * (Tx - f * Ox), d * (Ty - f * Oy)); ctx.drawImage(this.bmp, 0, 0, this.W, this.H); ctx.setTransform(d, 0, 0, d, 0, 0);
+        /* mid-motion: slide and scale the last sharp picture, repeated left and right so the world seems endless */
+        const v = this.baseView, s = u.k / v.k; this.setProj(); const c0 = this.baseCenter, P = c0 ? this.proj(c0) : [this.W / 2, this.H / 2], ww = this.ww();
+        for (const off of [-ww, 0, ww]) { ctx.setTransform(d * s, 0, 0, d * s, d * (P[0] + off - s * this.W / 2), d * (P[1] - s * this.H / 2)); ctx.drawImage(this.bmp, 0, 0, this.W, this.H); }
+        ctx.setTransform(d, 0, 0, d, 0, 0);
       }
       this.setProj(); ctx.lineJoin = 'round';
       if (!this.gesture) for (const n of [this.sel, this.hovered]) if (n) { ctx.beginPath(); for (const i of NB.ents.get(n).idx) this.path(feats[i]); ctx.strokeStyle = n === this.sel ? '#ffffff' : `rgba(${NB.ar},.95)`; ctx.shadowColor = `rgba(${NB.ar},.9)`; ctx.shadowBlur = 12; ctx.lineWidth = 2; ctx.stroke(); ctx.shadowBlur = 0; }
