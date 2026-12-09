@@ -55,9 +55,36 @@
       }
     },
     swimmer() {
-      if (document.querySelector('.swimmer')) return; const w = document.createElement('button'); w.type = 'button'; w.className = 'swimmer'; w.style.animationDelay = '-' + (6 + Math.random() * 50).toFixed(1) + 's'; w.setAttribute('aria-label', 'Little turtle. Tap for a geography fact.'); w.innerHTML = `<span class="sbody">${MASCOT}</span>`;
-      let t = 0, i = Math.floor(Math.random() * FACTS.length); const b = document.createElement('div'); b.className = 'sbub'; b.hidden = true; b.setAttribute('role', 'status'); document.body.appendChild(b);
-      w.onclick = () => { b.textContent = FACTS[i++ % FACTS.length]; b.hidden = false; w.classList.add('talk'); const r = w.getBoundingClientRect(), bw = Math.min(230, innerWidth - 16); b.style.width = bw + 'px'; b.style.left = Math.max(8, Math.min(innerWidth - bw - 8, r.left + r.width / 2 - bw / 2)) + 'px'; b.style.bottom = (innerHeight - r.top + 8) + 'px'; clearTimeout(t); t = setTimeout(() => { b.hidden = true; w.classList.remove('talk'); }, 6000); };
+      if (document.querySelector('.swimmer')) return;
+      const SWIM_INTRO = true; /* true = guided hello on first visit; false = secret easter egg, no hint */
+      let seen = false; try { seen = !!localStorage.getItem('tl_swim_intro'); } catch (e) {}
+      const w = document.createElement('button'); w.type = 'button'; w.className = 'swimmer';
+      w.style.animationDelay = seen ? '-' + (6 + Math.random() * 50).toFixed(1) + 's' : '0s';
+      w.setAttribute('aria-label', 'Little turtle. Tap for a geography fact, tap again for the next, hold to peek, tap anywhere else to close.');
+      w.innerHTML = `<span class="sbody">${MASCOT}</span>`;
+      let i = Math.floor(Math.random() * FACTS.length), t = 0, down = 0, held = false, shown = false;
+      const b = document.createElement('div'); b.className = 'sbub'; b.hidden = true; b.setAttribute('role', 'status'); document.body.appendChild(b);
+      const place = () => { const r = w.getBoundingClientRect(), bw = Math.min(240, innerWidth - 16); b.style.width = bw + 'px'; b.style.left = Math.max(8, Math.min(innerWidth - bw - 8, r.left + r.width / 2 - bw / 2)) + 'px'; b.style.bottom = (innerHeight - r.top + 8) + 'px'; };
+      const close = () => { clearTimeout(t); b.hidden = true; shown = false; w.classList.remove('talk'); };
+      const say = (txt, ms) => { b.textContent = txt; b.hidden = false; shown = true; w.classList.add('talk'); place(); clearTimeout(t); if (ms) t = setTimeout(close, ms); };
+      const next = () => say(FACTS[i++ % FACTS.length], 14000);
+      // quick tap: show a fact; tap the turtle again: the next fact
+      w.addEventListener('click', e => { e.stopPropagation(); if (held) { held = false; return; } next(); });
+      // press and hold: peek at a fact while held, it fades shortly after release
+      w.addEventListener('pointerdown', () => { held = false; clearTimeout(down); down = setTimeout(() => { held = true; next(); }, 450); });
+      const up = () => { clearTimeout(down); if (held) { clearTimeout(t); t = setTimeout(close, 3500); } };
+      w.addEventListener('pointerup', up); w.addEventListener('pointercancel', () => { clearTimeout(down); });
+      w.addEventListener('pointerleave', () => clearTimeout(down));
+      w.addEventListener('contextmenu', e => e.preventDefault());
+      // tap anywhere else, or press Escape, to close
+      document.addEventListener('pointerdown', e => { if (shown && e.target !== w && !w.contains(e.target) && e.target !== b) close(); }, true);
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && shown) close(); });
+      addEventListener('resize', () => { if (shown) place(); });
+      // first visit: the turtle swims in and explains itself once
+      if (!seen && SWIM_INTRO) {
+        const intro = 'Hi, I\u2019m the Turtlas turtle! Tap me for a geography fact, tap again for the next one, or press and hold to peek. Tap anywhere else to close.';
+        let tries = 0; const iv = setInterval(() => { tries++; const r = w.getBoundingClientRect(); if (r.left > 24 && r.right < innerWidth - 8) { clearInterval(iv); say(intro, 12000); try { localStorage.setItem('tl_swim_intro', '1'); } catch (e) {} } else if (tries > 80) { clearInterval(iv); } }, 250);
+      }
       document.body.appendChild(w);
     }
   };
@@ -97,6 +124,78 @@
     {icon: '⛰️', title: 'Mountain ranges', desc: 'Learn where the Alps, Andes and Himalayas sit.', href: '#mountains'}
   ];
 
+  /* =============== TOPICS: every subject has Learn, Practice and Play =============== */
+  const KINDS = {
+    learn: {icon: '📖', title: 'Learn', cta: 'Start learning', blurb: 'Read and explore at your own pace. No questions, no scores.'},
+    practice: {icon: '🎯', title: 'Practice', cta: 'Start practising', blurb: 'A relaxed try-out. Hints are fine and nothing counts against you.'},
+    play: {icon: '🏆', title: 'Play', cta: 'Play now', blurb: 'Scored rounds with streaks and shells. Multiplayer is on the way.'}
+  };
+  const TOPICS = [
+    {k: 'neighbours', icon: '🧭', title: 'Neighbours', desc: 'Which countries touch which. Zoom out or colour each border as you find it.', learn: '#atlas', practice: '#play', play: '#quiz-borders'},
+    {k: 'outlines', icon: '🔷', title: 'Outlines', desc: 'Know a country from its shape alone.', learn: '#learn-outlines', practice: '#play-outlines', play: '#quiz-outline'},
+    {k: 'capitals', icon: '🏛️', title: 'Capitals', desc: 'Countries and their capital cities.', learn: '#learn-capitals', practice: '#play-capitals', play: '#quiz-capitals'},
+    {k: 'flags', icon: '🚩', title: 'Flags', desc: 'Name the country from its flag.', learn: '#learn-flags', practice: '#play-flags', play: '#quiz-flags'},
+    {k: 'world', icon: '🌍', title: 'World map', desc: 'Every country and capital on one map: explore it, then find them.', learn: '#world', practice: '#world-practice', play: '#world-play'},
+    {k: 'seas', icon: '🌊', title: 'Seas & oceans', desc: 'Every ocean, sea, gulf and strait.', learn: '#seas', practice: '#seas-practice', play: '#seas-play'},
+    {k: 'rivers', icon: '🏞️', title: 'Rivers & lakes', desc: 'The great rivers and the biggest lakes.', learn: '#rivers', practice: '#rivers-practice', play: '#rivers-play'},
+    {k: 'mountains', icon: '⛰️', title: 'Mountain ranges', desc: 'Where the Alps, Andes and Himalayas sit.', learn: '#mountains', practice: '#mountains-practice', play: '#mountains-play'}
+  ];
+  const EXTRA = {
+    learn: [{k: 'atlas', icon: '🗺️', title: 'Atlas', desc: 'Browse every country: neighbours, capital, languages and currency.', learn: '#atlas'}],
+    practice: [],
+    play: [{k: 'daily', icon: '🐢', title: 'Daily Swim', desc: 'Five new questions every day, three shells. Share your result.', play: '#daily'}]
+  };
+  const kindSwitch = cur => h('div', {class: 'kindsw', role: 'tablist'}, ['learn', 'practice', 'play'].map(k => h('a', {href: k === 'play' ? '#games' : '#' + k, class: k === cur ? 'on' : '', 'aria-current': k === cur ? 'page' : null}, KINDS[k].icon + ' ' + KINDS[k].title)));
+  function kindPage(app, kind) {
+    const K = KINDS[kind]; document.title = K.title + ' — ' + BRAND;
+    const list = EXTRA[kind].concat(TOPICS.filter(t => t[kind]));
+    app.append(h('div', {class: 'wrap'}, kindSwitch(kind),
+      h('div', {class: 'page-h'}, h('div', {}, h('div', {class: 'eyebrow'}, K.icon + ' ' + K.title), h('h1', {}, K.title === 'Play' ? 'Play for points' : K.title === 'Practice' ? 'Practise, no pressure' : 'Learn the world'))),
+      h('p', {class: 'lead', style: 'margin:0 0 18px'}, K.blurb),
+      h('div', {class: 'feats'}, list.map(t => h('a', {class: 'feat', href: t[kind]}, h('div', {class: 'feat-top'}, h('div', {class: 'ic'}, t.icon), h('span', {class: 'badge live'}, K.title)), h('h3', {}, t.title), h('p', {}, t.desc))))));
+  }
+  function topicPage(app, key) {
+    const T = TOPICS.find(t => t.k === key);
+    if (!T) { location.replace('#home'); return; }
+    document.title = T.title + ' — ' + BRAND;
+    app.append(h('div', {class: 'wrap'}, h('a', {class: 'crumb', href: '#home'}, '← Home'),
+      h('div', {class: 'page-h'}, h('div', {}, h('div', {class: 'eyebrow'}, T.icon + ' Topic'), h('h1', {}, T.title))),
+      h('p', {class: 'lead', style: 'margin:0 0 18px'}, T.desc + ' Pick how you want to go about it.'),
+      h('div', {class: 'kinds'}, ['learn', 'practice', 'play'].map(k => h('a', {class: 'kind k-' + k, href: T[k]}, h('div', {class: 'kic'}, KINDS[k].icon), h('h3', {}, KINDS[k].title), h('p', {}, KINDS[k].blurb), h('span', {class: 'btn primary sm'}, KINDS[k].cta + ' →'))))));
+  }
+  const LCFG = {
+    flags: {title: 'Flags of the world', eyebrow: 'Learn · Flags', topic: 'flags', lead: 'Every flag with its country and capital. Tap one for the full country page.'},
+    capitals: {title: 'Capitals of the world', eyebrow: 'Learn · Capitals', topic: 'capitals', lead: 'Every country with its capital city. Search by either one.'},
+    outlines: {title: 'Country outlines', eyebrow: 'Learn · Outlines', topic: 'outlines', lead: 'Pick a country to see its shape. Pinch or scroll to zoom.'}
+  };
+  function learnPage(app, kind) {
+    const C = LCFG[kind], T = TOPICS.find(t => t.k === C.topic); let q = '', region = 'All', sel = null, mv = null;
+    document.title = C.title + ' — ' + BRAND;
+    const grid = h('div', {class: kind === 'flags' ? 'grid lflags' : 'grid'}), count = h('span', {class: 'eyebrow'});
+    const mapEl = kind === 'outlines' ? h('div', {class: 'mapcard olmap'}) : null, cap = kind === 'outlines' ? h('div', {class: 'olcap'}) : null;
+    const pick = name => { sel = name; if (!mv) return; const e = NB.ents.get(name), m = e.meta; mv.set({target: name, mode: 'outline', rev: [], showName: true, capital: true}); cap.replaceChildren(h('b', {}, m.fl + ' ' + d(name)), h('span', {}, (m.sr || m.r) + (m.cap ? ' · Capital: ' + m.cap : '')), h('a', {class: 'btn sm', href: NB.href(name)}, 'Full country page →')); [...grid.children].forEach(b => b.classList.toggle('sel', b.dataset.n === name)); };
+    function render() {
+      grid.innerHTML = '';
+      let list = byRegion(NB.list, region);
+      if (q) { const nq = NB.norm(q); list = list.filter(e => NB.norm(d(e.name)).includes(nq) || e.meta.caps.some(c => NB.norm(c).includes(nq)) || (e.meta.alt || []).some(x => NB.norm(x).includes(nq))); }
+      for (const e of list) {
+        if (kind === 'flags') grid.appendChild(h('a', {class: 'lf', href: NB.href(e.name)}, h('div', {class: 'lfl'}, e.meta.fl), h('b', {}, d(e.name)), h('small', {}, e.meta.cap || '—')));
+        else if (kind === 'capitals') grid.appendChild(h('a', {class: 'cc', href: NB.href(e.name)}, h('span', {class: 'fl'}, e.meta.fl), h('div', {}, h('b', {}, e.meta.caps.length ? e.meta.caps.join(', ') : '—'), h('small', {}, d(e.name) + ' · ' + e.meta.r))));
+        else { const b = h('button', {type: 'button', class: 'cc' + (e.name === sel ? ' sel' : ''), onclick: () => { pick(e.name); mapEl.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }}, h('span', {class: 'fl'}, e.meta.fl), h('div', {}, h('b', {}, d(e.name)), h('small', {}, e.meta.r))); b.dataset.n = e.name; grid.appendChild(b); }
+      }
+      if (!list.length) grid.appendChild(h('div', {class: 'empty'}, 'Nothing matches that search.'));
+      count.textContent = list.length + ' ' + plural(list.length, 'country', 'countries');
+    }
+    const input = h('input', {type: 'search', placeholder: kind === 'capitals' ? 'Search a country or capital…' : 'Search a country…', 'aria-label': 'Search', oninput: e => { q = e.target.value; render(); }});
+    const cta = h('div', {class: 'card daily lcta'}, h('div', {}, h('div', {class: 'eyebrow'}, 'Ready to test yourself?'), h('h3', {}, 'Try it out'), h('p', {style: 'color:var(--mute)'}, 'Practice is relaxed and unscored. Play counts your score and streak.')), h('div', {class: 'row'}, h('a', {class: 'btn primary', href: T.practice}, '🎯 Practice'), h('a', {class: 'btn', href: T.play}, '🏆 Play')));
+    app.append(h('div', {class: 'wrap'}, kindSwitch('learn'), h('div', {class: 'page-h'}, h('div', {}, h('div', {class: 'eyebrow'}, C.eyebrow), h('h1', {}, C.title)), count), h('p', {class: 'lead', style: 'margin:0 0 12px'}, C.lead),
+      h('div', {class: 'filters'}, input, regionTags(region, r => { region = r; render(); })),
+      kind === 'outlines' ? h('div', {class: 'ol-grid'}, h('div', {class: 'olside'}, mapEl, cap), grid) : grid, cta));
+    if (mapEl) { mv = new NB.MapView(mapEl, {pad: {t: 40, b: 28, x: 26}, zoom: true, touch: 'pan-y', tips: true}); mv.onPick = n => pick(n); pick(NB.list[NB.rand(NB.list.length)].name); }
+    render();
+    return () => { if (mv) mv.destroy(); };
+  }
+
   /* =============== HOME =============== */
   function home(app) {
     document.title = BRAND + ' — World’s best digital atlas';
@@ -128,7 +227,7 @@
           h('div', {class: 'banner'}, 'World’s best digital atlas'),
           h('h1', {html: 'Learn the world, <em>visually</em>.'}),
           h('p', {class: 'lead'}, 'Outlines, borders, capitals and more. Each one is a short game you can play in minutes, with progress that tells you what to practise next.'),
-          h('div', {class: 'cta'}, h('a', {class: 'btn primary', href: '#modes', onclick: e => { e.preventDefault(); const t = $('#modes'); t && t.scrollIntoView({behavior: 'smooth'}); }}, 'Choose a mode ↓'), h('a', {class: 'btn', href: '#atlas'}, 'Browse the atlas'))),
+          h('div', {class: 'cta'}, h('a', {class: 'btn primary', href: '#modes', onclick: e => { e.preventDefault(); const t = $('#modes'); t && t.scrollIntoView({behavior: 'smooth'}); }}, 'Choose a topic ↓'), h('a', {class: 'btn', href: '#atlas'}, 'Browse the atlas'))),
         mapEl),
       h('div', {class: 'stats'},
         h('div', {class: 'stat'}, h('b', {}, NB.list.length), h('span', {}, 'countries')),
@@ -141,16 +240,15 @@
         h('div', {class: 'card daily'},
           h('div', {}, h('div', {class: 'eyebrow'}, 'Today’s country'), h('h3', {}, NB.flag(daily.name) + ' ' + d(daily.name)), h('p', {style: 'color:var(--mute)'}, nbText(daily.name) + ' · ' + daily.meta.r)),
           h('div', {class: 'row'}, h('a', {class: 'btn primary', href: '#play-' + daily.code}, 'Play it'), h('a', {class: 'btn', href: NB.href(daily.name)}, 'See its map')))),
-      h('section', {class: 'sect', id: 'modes'}, h('h2', {}, 'Choose a mode'), h('p', {}, 'Pick what you want to learn. More modes are on the way.'),
-        h('div', {class: 'feats'}, MODES.map(m => {
-          const inner = [h('div', {class: 'feat-top'}, h('div', {class: 'ic'}, m.icon), h('span', {class: 'badge ' + (m.href ? 'live' : 'soon')}, m.href ? (m.cta || 'Play now') : 'Coming soon')), h('h3', {}, m.title), h('p', {}, m.desc)];
-          return m.href ? h('a', {class: 'feat', href: m.href}, inner) : h('div', {class: 'feat soon', 'aria-disabled': 'true'}, inner);
-        }))),
+      h('section', {class: 'sect', id: 'modes'}, h('h2', {}, 'Choose a topic'), h('p', {}, 'Every topic has three ways in: Learn it, Practise it, or Play for points.'),
+        h('div', {class: 'feats'}, TOPICS.map(t => h('a', {class: 'feat', href: '#t-' + t.k}, h('div', {class: 'feat-top'}, h('div', {class: 'ic'}, t.icon), h('span', {class: 'badge live'}, 'Learn · Practice · Play')), h('h3', {}, t.title), h('p', {}, t.desc))),
+          h('a', {class: 'feat', href: '#atlas'}, h('div', {class: 'feat-top'}, h('div', {class: 'ic'}, '🗺️'), h('span', {class: 'badge live'}, 'Explore')), h('h3', {}, 'Atlas'), h('p', {}, 'Browse every country: neighbours, capital, languages and currency.')),
+          h('a', {class: 'feat', href: '#daily'}, h('div', {class: 'feat-top'}, h('div', {class: 'ic'}, '🐢'), h('span', {class: 'badge live'}, 'Play now')), h('h3', {}, 'Daily Swim'), h('p', {}, 'Five new questions every day, three shells. Share your result.')))),
       h('section', {class: 'sect'}, h('h2', {}, 'How it works'),
         h('div', {class: 'steps', style: 'margin-top:14px'},
-          h('div', {class: 'step'}, h('b', {}, 'Look'), h('p', {}, 'Open a country in the Atlas and read its neighbours by direction: north, east, south and so on.')),
-          h('div', {class: 'step'}, h('b', {}, 'Guess'), h('p', {}, 'In Practice, type the neighbours from memory. Typos and nicknames like “USA” or “Ivory Coast” are fine.')),
-          h('div', {class: 'step'}, h('b', {}, 'Repeat'), h('p', {}, 'Countries you miss show up more often until they stick. Your progress is saved on this device.')))),
+          h('div', {class: 'step'}, h('b', {}, 'Learn'), h('p', {}, 'Read about a topic at your own pace: flags, capitals, outlines, neighbours and more. No questions yet.')),
+          h('div', {class: 'step'}, h('b', {}, 'Practise'), h('p', {}, 'Try it with no pressure. Type from memory; typos and nicknames like “USA” or “Ivory Coast” are fine.')),
+          h('div', {class: 'step'}, h('b', {}, 'Play'), h('p', {}, 'Scored rounds with streaks and shells. Countries you miss come back more often. Progress is saved on this device.')))),
       h('div', {class: 'foot'}, 'Borders are land borders as drawn on the map. Overseas territories are left out and a few disputed areas are merged into their country. ', h('a', {href: '#facts', style: 'text-decoration:underline'}, 'How borders are counted'), ' · ', h('a', {href: '#about', style: 'text-decoration:underline'}, 'About & credits'), LEGAL ? ' · ' : null, legalLinks(), '.')));
     mv = new NB.MapView(mapEl, {pad: {t: 40, b: 46, x: 30}});
     requestAnimationFrame(cycle);
@@ -172,8 +270,8 @@
     }
     const count = h('span', {class: 'eyebrow'});
     const input = h('input', {type: 'search', placeholder: 'Search a country, capital or language…', 'aria-label': 'Search countries, capitals or languages', oninput: e => { q = e.target.value; render(); }});
-    app.append(h('div', {class: 'wrap'},
-      h('div', {class: 'page-h'}, h('div', {}, h('div', {class: 'eyebrow'}, 'Atlas'), h('h1', {}, 'Every country and its neighbours')), count),
+    app.append(h('div', {class: 'wrap'}, kindSwitch('learn'),
+      h('div', {class: 'page-h'}, h('div', {}, h('div', {class: 'eyebrow'}, 'Learn · Atlas'), h('h1', {}, 'Every country and its neighbours')), count),
       h('div', {class: 'filters'}, input, regionTags(region, r => { region = r; render(); })),
       h('div', {class: 'legend'}, 'The dot shows how well you know a country:', [['b0', 'New'], ['b1', 'Learning'], ['b3', 'Getting there'], ['b5', 'Mastered']].map(([c, l]) => h('span', {}, h('i', {class: 'dot ' + c}), l))),
       grid));
@@ -577,8 +675,8 @@
   const pMastered = r => !!r && r.c >= 2 && r.l === 1;
   const pCountPrefix = p => Object.keys(pLoad()).filter(k => k.startsWith(p) && pLoad()[k].c >= 1).length;
 
-  function phys(app, route) {
-    const grp = GROUPS[route] || ['seas']; let kind = route === 'lakes' ? 'lakes' : grp[0], mode = 'explore', tier = 1, G = null, wm = null;
+  function phys(app, route, sub) {
+    const grp = GROUPS[route] || ['seas']; let kind = route === 'lakes' ? 'lakes' : grp[0], mode = sub === 'practice' ? 'find' : sub === 'play' ? 'name' : 'explore', tier = 1, G = null, wm = null;
     document.title = GTITLE[route] + ' — ' + BRAND;
     const root = h('div', {class: 'wrap'}, h('div', {html: NB.loader('Loading the map…')})); app.append(root);
     const cleanup = () => { if (wm) { wm.destroy(); wm = null; } };
@@ -593,7 +691,7 @@
       const mapEl = h('div', {class: 'pmap'}), panel = h('div', {class: 'ppanel'}), below = h('div', {class: 'pbelow'});
       const tabs = (list, cur, fn) => h('div', {class: 'ptabs', role: 'tablist'}, list.map(([k, t]) => h('button', {type: 'button', role: 'tab', 'aria-selected': k === cur ? 'true' : 'false', class: k === cur ? 'on' : '', onclick: () => fn(k)}, t)));
       const kt = grp.length > 1 ? tabs(grp.map(k => [k, PHYS[k].icon + ' ' + PHYS[k].title]), kind, k => { kind = k; mode = 'explore'; draw(); }) : null;
-      const mt = tabs([['explore', 'Explore'], ['find', 'Find it'], ['name', 'Name it']], mode, m => { mode = m; draw(); });
+      const mt = tabs([['explore', '📖 Learn'], ['find', '🎯 Practice: find it'], ['name', '🏆 Play: name it']], mode, m => { mode = m; draw(); });
       const tt = mode !== 'explore' ? h('div', {class: 'ptabs'}, h('span', {class: 'eyebrow', style: 'align-self:center;margin-right:4px'}, 'Difficulty'), [[1, 'Big ones'], [2, 'All ' + items.length]].map(([k, t]) => h('button', {type: 'button', class: k === tier ? 'on' : '', onclick: () => { tier = k; draw(); }}, t))) : null;
       const done = items.filter(i => pMastered(recs[i.id])).length;
       root.replaceChildren(h('div', {class: 'page-h'}, h('div', {}, h('div', {class: 'eyebrow'}, 'Physical geography'), h('h1', {}, GTITLE[route]))), mode === 'explore' ? h('p', {class: 'lead', style: 'margin:0 0 6px'}, `${done} of ${items.length} ${cfg.title.toLowerCase()} learned. Get each one right twice to master it.`) : null, kt, mt, tt, panel, h('div', {class: 'pmapwrap'}, mapEl), below);
@@ -715,9 +813,9 @@
   }
 
   /* =============== WORLD =============== */
-  function world(app) {
+  function world(app, sub) {
     document.title = 'World map — ' + BRAND;
-    let tab = 'explore', region = 'All', caps = false, sel = null, game = null;
+    let tab = sub === 'practice' ? 'find' : sub === 'play' ? 'cap' : 'explore', region = 'All', caps = false, sel = null, game = null;
     const ftone = () => `rgba(${NB.ar},.26)`;
     const info = h('div', {class: 'panel world-panel'}), mapEl = h('div', {class: 'mapcard worldmap'});
     const tabs = h('div', {class: 'tags'}), regs = h('div'), tip = h('div', {class: 'maptip', hidden: true});
@@ -770,14 +868,14 @@
       tab = k; sel = null; tip.hidden = true; [...tabs.children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
       wm.clearMarks(); wm.select(null); wm.setLabels(k === 'explore'); if (wm.lblBtn) wm.lblBtn.hidden = k !== 'explore'; wm.setCaps(k === 'explore' ? caps : k === 'cap' ? false : false); k === 'explore' ? (region === 'All' ? wm.reset() : wm.zoomTo(byRegion(NB.list, region).map(x => x.name)), drawInfo()) : startGame();
     };
-    for (const [k, l] of [['explore', 'Explore'], ['find', 'Find the country'], ['cap', 'Find the capital']]) { const b = h('button', {class: 'tag', type: 'button', 'aria-pressed': k === tab, onclick: () => setTab(k)}, l); b.dataset.k = k; tabs.append(b); }
+    for (const [k, l] of [['explore', '📖 Learn'], ['find', '🎯 Practice: find the country'], ['cap', '🏆 Play: find the capital']]) { const b = h('button', {class: 'tag', type: 'button', 'aria-pressed': k === tab, onclick: () => setTab(k)}, l); b.dataset.k = k; tabs.append(b); }
     regs.append(regionTags(region, r => { region = r; setTab(tab); }));
     const capBtn = h('button', {class: 'tag', type: 'button', 'aria-pressed': caps, onclick: e => { caps = !caps; e.currentTarget.setAttribute('aria-pressed', caps); if (tab === 'explore') wm.setCaps(caps); }}, '📍 Capitals');
     tabs.append(capBtn);
     app.append(h('div', {class: 'wrap'}, h('div', {class: 'page-h'}, h('div', {}, h('h1', {style: 'font-size:clamp(26px,4vw,34px)'}, 'World map'))),
       tabs, regs, h('div', {class: 'world-grid'}, mapEl, info)));
     wm = new NB.WorldMap(mapEl, {fill: ftone, atlas: true, onHover: showTip, onClick});
-    wm.setCaps(false); drawInfo(); if (window.__TURTLAS_TEST) window.__wm = wm;
+    wm.setCaps(false); drawInfo(); if (tab !== 'explore') setTab(tab); if (window.__TURTLAS_TEST) window.__wm = wm;
     return () => wm.destroy();
   }
 
@@ -839,15 +937,15 @@
   $('#brandName').textContent = BRAND; NB.fx.swimmer();
   const app = $('#app'); let cleanup = null;
   { const hd = document.querySelector('header.top'); if (hd && SUPPORT_URL) hd.append(coffee('sm')); }
-  const ROUTES = [[/^(home)?$/, home, 'home'], [/^atlas$/, atlas, 'atlas'], [/^c-([a-z]{3})$/, country, 'atlas'], [/^play(?:-([a-z]+))?$/, play, 'play'], [/^quiz(?:-([a-z]+))?$/, quiz, 'quiz'], [/^daily(?:-([0-5]-\d{8}))?$/, daily, 'play'], [/^progress$/, progress, 'progress'], [/^facts$/, facts, 'facts'], [/^world$/, world, 'world'], [/^(seas|rivers|lakes|mountains)$/, phys, 'play'], [/^about$/, about, 'about']];
+  const ROUTES = [[/^(home)?$/, home, 'home'], [/^t-([a-z]+)$/, topicPage, 'home'], [/^learn$/, a => kindPage(a, 'learn'), 'learn'], [/^practice$/, a => kindPage(a, 'practice'), 'practice'], [/^games$/, a => kindPage(a, 'play'), 'play'], [/^learn-(flags|capitals|outlines)$/, learnPage, 'learn'], [/^atlas$/, atlas, 'learn'], [/^c-([a-z]{3})$/, country, 'learn'], [/^play(?:-([a-z]+))?$/, play, 'practice'], [/^quiz(?:-([a-z]+))?$/, quiz, 'play'], [/^daily(?:-([0-5]-\d{8}))?$/, daily, 'play'], [/^progress$/, progress, 'progress'], [/^facts$/, facts, 'facts'], [/^world(?:-(practice|play))?$/, world, 'learn'], [/^(seas|rivers|lakes|mountains)(?:-(practice|play))?$/, phys, 'learn'], [/^about$/, about, 'about']];
   function route() {
     if (cleanup) { try { cleanup(); } catch (e) {} cleanup = null; }
     const hash = location.hash.slice(1); let hit = null;
-    for (const [re, fn, nav] of ROUTES) { const m = hash.match(re); if (m) { hit = [fn, m[1], nav]; break; } }
+    for (const [re, fn, nav] of ROUTES) { const m = hash.match(re); if (m) { hit = [fn, m[1], nav, m[2]]; break; } }
     if (!hit) hit = [home, undefined, 'home'];
     app.innerHTML = ''; app.scrollTop = 0; document.title = BRAND + ' — learn the world visually';
     document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === hit[2]));
-    cleanup = hit[0](app, hit[1]) || null;
+    cleanup = hit[0](app, hit[1], hit[3]) || null;
   }
   NB.init().then(() => { $('#boot') && $('#boot').remove(); window.addEventListener('hashchange', route); route(); })
     .catch(err => { $('#boot').textContent = 'Sorry, the map data could not be loaded. Please refresh the page.'; console.error(err); });

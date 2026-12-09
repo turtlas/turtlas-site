@@ -361,7 +361,7 @@ button.chip.pchip{cursor:pointer;font:600 14px var(--sans)}button.chip.pchip.got
 @keyframes bubble{0%{transform:translateY(0) scale(.6);opacity:0}20%{opacity:.9}100%{transform:translateY(-46px) scale(1.2);opacity:0}}
 .fxp{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-50%);animation:fxp 1s cubic-bezier(.2,.7,.3,1) var(--d,0s) forwards;opacity:0}
 @keyframes fxp{0%{opacity:1;transform:translate(-50%,-50%) scale(.4)}70%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1) rotate(25deg)}}
-.swimmer{position:fixed;left:0;bottom:8px;z-index:30;width:54px;height:44px;padding:0;border:0;background:none;cursor:pointer;animation:cross 70s linear infinite;opacity:.8}
+.swimmer{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;position:fixed;left:0;bottom:8px;z-index:30;width:54px;height:44px;padding:0;border:0;background:none;cursor:pointer;animation:cross 70s linear infinite;opacity:.8}
 .swimmer .sbody{display:block;animation:swimy 3s ease-in-out infinite}.swimmer svg{width:46px;height:auto;filter:drop-shadow(0 0 8px rgba(var(--ar,46,226,122),.55))}
 .swimmer:hover{opacity:1;animation-play-state:paused}.swimmer.talk{animation-play-state:paused;opacity:1}
 .sbub{position:fixed;z-index:61;padding:9px 12px;border-radius:12px;background:rgba(8,12,28,.96);border:1px solid rgba(var(--ar,46,226,122),.6);color:#e8ecff;font:500 12.5px/1.35 var(--sans,system-ui);text-align:left;box-shadow:0 0 18px rgba(var(--ar,46,226,122),.25)}.sbub[hidden]{display:none}
@@ -375,3 +375,13 @@ button.chip.pchip{cursor:pointer;font:600 14px var(--sans)}button.chip.pchip.got
 .maplegend{position:absolute;left:10px;bottom:10px;z-index:2;display:flex;align-items:center;gap:7px;padding:5px 10px;border-radius:999px;background:rgba(3,5,11,.72);color:var(--mute,#93a4ba);font:600 11px var(--sans,system-ui);pointer-events:none}
 .maplegend i{display:inline-block;width:22px;border-top:2.5px dotted rgb(var(--ar,57,255,136))}
 @media(max-width:520px){.maplegend{font-size:10px;padding:4px 8px}}
+
+/* Learn / Practice / Play */
+.kindsw{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap}.kindsw a{padding:8px 16px;border:1.5px solid #2c3a78;border-radius:999px;background:rgba(14,20,44,.72);color:var(--mute);font-weight:700;font-size:14px}.kindsw a:hover{color:var(--ink);border-color:var(--cream)}.kindsw a.on{background:linear-gradient(100deg,var(--g1),var(--g2));color:#050814;border-color:var(--cream2);box-shadow:0 0 14px var(--glow)}
+.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.kind{display:flex;flex-direction:column;gap:8px;padding:22px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);transition:transform .15s,border-color .15s,box-shadow .15s}.kind:hover{transform:translateY(-3px);border-color:var(--cream);box-shadow:0 0 22px rgba(var(--ar),.25)}
+.kind .kic{font-size:34px}.kind h3{font-size:22px}.kind p{color:var(--mute);font-size:14px;flex:1}.kind .btn{align-self:flex-start;margin-top:6px}
+.lflags{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.lf{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 8px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);text-align:center;transition:transform .15s,border-color .15s}.lf:hover{transform:translateY(-3px);border-color:var(--cream)}.lfl{font-size:68px;line-height:1.1;filter:drop-shadow(0 0 10px rgba(var(--ar),.35))}.lf b{font-size:14px}.lf small{color:var(--mute);font-size:12px}
+.ol-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}.olside{position:sticky;top:8px}.olmap{height:min(52vh,420px);min-height:260px}.olcap{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:10px}.olcap span{color:var(--mute);font-size:14px}.ol-grid .grid{max-height:70vh;overflow:auto;grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}.ol-grid button.cc{text-align:left;cursor:pointer;font:inherit;color:inherit}.cc.sel{border-color:var(--cream);box-shadow:0 0 14px rgba(var(--ar),.35)}
+.lcta{margin-top:22px}
+@media(max-width:760px){.ol-grid{grid-template-columns:1fr}.olside{position:static}.ol-grid .grid{max-height:none}.tabs a{font-size:11px}}
