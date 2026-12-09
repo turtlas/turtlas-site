@@ -85,7 +85,7 @@ input:disabled{opacity:.5}
 .daily{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:linear-gradient(135deg,#1a3350,#122238)}
 .daily h3{font-size:26px;margin:4px 0}
 .foot{margin-top:46px;padding-top:18px;border-top:1px solid var(--line);color:var(--mute);font-size:13px}
-@media(max-width:860px){.hero{grid-template-columns:1fr;padding-top:14px}.hero-map{height:300px;order:-1}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:860px){.hero{grid-template-columns:1fr;padding-top:14px}.hero-map{height:300px}.stats{grid-template-columns:repeat(2,1fr)}}
 
 /* atlas */
 .page-h{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
@@ -385,3 +385,21 @@ button.chip.pchip{cursor:pointer;font:600 14px var(--sans)}button.chip.pchip.got
 .ol-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}.olside{position:sticky;top:8px}.olmap{height:min(52vh,420px);min-height:260px}.olcap{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:10px}.olcap span{color:var(--mute);font-size:14px}.ol-grid .grid{max-height:70vh;overflow:auto;grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}.ol-grid button.cc{text-align:left;cursor:pointer;font:inherit;color:inherit}.cc.sel{border-color:var(--cream);box-shadow:0 0 14px rgba(var(--ar),.35)}
 .lcta{margin-top:22px}
 @media(max-width:760px){.ol-grid{grid-template-columns:1fr}.olside{position:static}.ol-grid .grid{max-height:none}.tabs a{font-size:11px}}
+/* facts notes: long text must wrap inside the card on phones */
+.note span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:480px){.note{flex-direction:column;gap:4px}.note b{white-space:normal}}
+
+/* ---- polish round: touch targets, A-Z bar, key, fades, skeleton ---- */
+@media (pointer:coarse){.btn.sm,.tag,.seg button,.ptabs button,.kindsw a,.opts summary{min-height:40px;display:inline-flex;align-items:center;justify-content:center}.chip,.pchip{min-height:36px;display:inline-flex;align-items:center}.acts .btn.sm{min-height:44px}.tabs a{padding-top:9px;padding-bottom:8px}}
+.kindkey{display:flex;gap:6px 16px;flex-wrap:wrap;margin:6px 0 14px;color:var(--mute);font-size:13px}.kindkey b{color:var(--ink)}
+.livesnote{margin:-6px 0 16px;color:var(--mute);font-size:14px}
+.azbar{display:flex;gap:2px;overflow-x:auto;margin:8px 0 12px;padding:4px 2px;scrollbar-width:none;position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg,#03050b) 70%,transparent)}.azbar::-webkit-scrollbar{display:none}
+.azbar button{flex:0 0 auto;min-width:30px;height:32px;border:1px solid #1d2756;border-radius:8px;background:rgba(14,20,44,.72);color:var(--ink);font:700 13px var(--sans);cursor:pointer}.azbar button:disabled{opacity:.25;cursor:default}.azbar button:not(:disabled):hover{border-color:var(--cream)}
+[data-l]{scroll-margin-top:52px}
+@keyframes pgin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#app.pgin{animation:pgin .22s ease-out}
+@keyframes shim{0%{background-position:-200% 0}100%{background-position:200% 0}}
+.mapcard:not(:has(canvas)),.hero-map:not(:has(canvas)),.pmap:not(:has(canvas)){background:linear-gradient(100deg,#0a1328 30%,#13204a 50%,#0a1328 70%);background-size:200% 100%;animation:shim 1.4s linear infinite}
+.swimmer{opacity:.7}
+@media(max-width:760px){.flagbig{font-size:clamp(90px,28vw,150px)}.hero{gap:18px}}
+@media (prefers-reduced-motion:reduce){#app.pgin,.mapcard:not(:has(canvas)),.hero-map:not(:has(canvas)),.pmap:not(:has(canvas)){animation:none}}
