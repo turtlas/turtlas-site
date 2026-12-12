@@ -85,13 +85,13 @@
   const CELLANG = {'Europe': 270, 'Asia': 330, 'Oceania': 30, 'Africa': 90, 'South America': 150, 'North America': 210};
   let gid = 0;
   const SHELL = (() => {
-    const cx = 100, cy = 120, rx = 71, ry = 80, rho = 27, f = n => n.toFixed(1), rad = d => d * Math.PI / 180;
+    const cx = 100, cy = 120, rx = 71, ry = 80, rho = 36, f = n => n.toFixed(1), rad = d => d * Math.PI / 180;
     const edge = d => { const a = rad(d), t = 1 / Math.sqrt(Math.pow(Math.cos(a) / rx, 2) + Math.pow(Math.sin(a) / ry, 2)); return [cx + t * Math.cos(a), cy + t * Math.sin(a)]; };
     const vtx = d => [cx + rho * Math.cos(rad(d)), cy + rho * Math.sin(rad(d))];
     const cells = {}, rays = [];
     for (let k = 0; k < 6; k++) {
       const a0 = k * 60, a1 = a0 + 60, v0 = vtx(a0), v1 = vtx(a1), e0 = edge(a0), e1 = edge(a1), mid = a0 + 30;
-      cells[mid] = {d: `M${f(v0[0])} ${f(v0[1])}L${f(e0[0])} ${f(e0[1])}A${rx} ${ry} 0 0 1 ${f(e1[0])} ${f(e1[1])}L${f(v1[0])} ${f(v1[1])}Z`, lx: cx + (rho + 0.5 * (Math.hypot(edge(mid)[0] - cx, edge(mid)[1] - cy) - rho)) * Math.cos(rad(mid)), ly: cy + (rho + 0.5 * (Math.hypot(edge(mid)[0] - cx, edge(mid)[1] - cy) - rho)) * Math.sin(rad(mid))};
+      cells[mid] = {d: `M${f(v0[0])} ${f(v0[1])}L${f(e0[0])} ${f(e0[1])}A${rx} ${ry} 0 0 1 ${f(e1[0])} ${f(e1[1])}L${f(v1[0])} ${f(v1[1])}Z`, lx: cx + (rho * 0.87 + 0.5 * (Math.hypot(edge(mid)[0] - cx, edge(mid)[1] - cy) - rho * 0.87)) * Math.cos(rad(mid)), ly: cy + (rho * 0.87 + 0.5 * (Math.hypot(edge(mid)[0] - cx, edge(mid)[1] - cy) - rho * 0.87)) * Math.sin(rad(mid))};
       rays.push(`M${f(v0[0])} ${f(v0[1])}L${f(e0[0])} ${f(e0[1])}`);
     }
     const hex = r => [0, 1, 2, 3, 4, 5].map(k => f(cx + r * Math.cos(rad(k * 60))) + ',' + f(cy + r * Math.sin(rad(k * 60)))).join(' ');
@@ -103,11 +103,13 @@
     const id = 'g' + (++gid), conts = activeConts(T), gold = isGold(T), big = size >= 150;
     const fill = cls => cls === 'w-gold' ? ` style="fill:url(#${id}g)"` : '';
     let o = `<defs><linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#d98a00"/></linearGradient>`
-      + `<mask id="${id}m" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="224"><rect width="200" height="224" fill="#fff"/><path d="${SHELL.rays}" stroke="#000" stroke-width="5" stroke-linecap="butt" fill="none"/></mask></defs>`;
+      + `<filter id="${id}f" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="7"/></filter><mask id="${id}m" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="224"><rect width="200" height="224" fill="#fff"/><path d="${SHELL.rays}" stroke="#000" stroke-width="5" stroke-linecap="butt" fill="none"/></mask></defs>`;
     /* head, flippers and tail */
     o += `<g class="tb-g"><path class="tb" d="M100 8C115 8 122 24 119 42L81 42C78 24 85 8 100 8Z"/><ellipse class="eye" cx="92" cy="24" rx="2.6" ry="3.4"/><ellipse class="eye" cx="108" cy="24" rx="2.6" ry="3.4"/>`
       + `<path class="tb" d="${FLIP}"/><path class="tb" d="${FLIP}" transform="translate(200 0) scale(-1 1)"/><path class="tb" d="${HIND}"/><path class="tb" d="${HIND}" transform="translate(200 0) scale(-1 1)"/><path class="tb" d="M91 196L100 221L109 196Z"/></g>`;
-    o += `<ellipse class="cp" cx="100" cy="120" rx="78" ry="87"/><g mask="url(#${id}m)">`;
+    let glow = '';
+    REGS.forEach(c => { if (gold || (conts.includes(c) && contDone(T, c))) glow += `<path class="gl ${gold ? 'gd' : ''}" d="${SHELL.cells[CELLANG[c]].d}"/>`; });
+    o += `<ellipse class="cp" cx="100" cy="120" rx="78" ry="87"/>${glow ? `<g filter="url(#${id}f)">${glow}</g>` : ''}<g mask="url(#${id}m)">`;
     const lab = [];
     REGS.forEach(c => {
       const cell = SHELL.cells[CELLANG[c]], has = conts.includes(c), done = contDone(T, c), cst = peek(T.id, c);
@@ -124,7 +126,7 @@
     if (gold) o += `<path d="M90 121l7 7 14-16" fill="none" stroke="#5a3a00" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
     else if (big) o += `<text class="shl" x="100" y="123.4" style="font-size:8.5px">WORLD</text>`;
     const h = Math.round(size * 224 / 200);
-    return `<svg class="shell ${gold ? 'is-gold' : ''}" width="${size}" height="${h}" viewBox="0 0 200 224" role="img" aria-label="${esc(T.name)} shell: ${nDone(T)} of ${conts.length} sections filled${gold ? ', golden' : ''}">${o}</svg>`;
+    return `<svg class="shell ${gold ? 'is-gold' : glow ? 'has-glow' : ''}" width="${size}" height="${h}" viewBox="0 0 200 224" role="img" aria-label="${esc(T.name)} shell: ${nDone(T)} of ${conts.length} sections filled${gold ? ', golden' : ''}">${o}</svg>`;
   }
 
   /* ---------- maps ---------- */

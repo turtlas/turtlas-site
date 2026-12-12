@@ -21,12 +21,14 @@
 /* ---- the turtle ---- */
 .shell{display:block;overflow:visible}
 .shell .cp{fill:#0b2a1a;stroke:rgba(var(--ar),.7);stroke-width:2.5}
-.shell .tb{fill:#0f3322;stroke:rgba(var(--ar),.55);stroke-width:1.6;stroke-linejoin:round}
+.shell .tb{fill:#46558a;stroke:none}
 .shell .mg{fill:none;stroke:rgba(var(--ar),.28);stroke-width:5;stroke-dasharray:8 3.5}
-.shell .eye{fill:rgba(var(--ar),.9)}
+.shell .eye{fill:#d7defa}
 .shell .sc{fill:rgba(var(--ar),.1);stroke:rgba(var(--ar),.45);stroke-width:2;stroke-linejoin:round;transition:fill .3s}
 .shell .sc.w-prog{fill:rgba(var(--ar),.3)}
 .shell .sc.w-done{fill:var(--mid);stroke:var(--mid);stroke-width:3}
+.shell .gl{fill:rgb(var(--ar));opacity:.9}
+.shell .gl.gd{fill:#ffc83d;opacity:.95}
 .shell .sc.w-none{fill:none;stroke-dasharray:2 3;opacity:.35}
 .shell .sc.w-ready{fill:rgba(var(--ar),.2);stroke:var(--cream);animation:rdy 1.6s ease-in-out infinite}
 .shell .sc.w-gold{stroke:#ffc83d;stroke-width:3}
@@ -35,9 +37,7 @@
 .shell .shl.on{fill:#04140b;opacity:1}
 .shell .shl.gd{fill:#4a3000;opacity:1}
 .shell.is-gold .cp{fill:#3a2808;stroke:#ffc83d}
-.shell.is-gold .tb{fill:#6b4a0c;stroke:#e0a020}
 .shell.is-gold .mg{stroke:#ffc83d;opacity:.6}
-.shell.is-gold .eye{fill:#ffe9a0}
 .shell.is-gold{filter:drop-shadow(0 0 16px rgba(255,200,61,.45))}
 @keyframes rdy{50%{fill:rgba(var(--ar),.42)}}
 @keyframes pop{0%{opacity:1}100%{opacity:0}}
@@ -180,3 +180,6 @@
   .qwrap .qmap.big{height:min(44vh,400px);min-height:260px}
 }
 .lvl .feats{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+
+.shell.has-glow{filter:drop-shadow(0 0 7px rgba(var(--ar),.5))}
+.shell .gl{opacity:1}
