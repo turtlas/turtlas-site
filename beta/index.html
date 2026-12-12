@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="green">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Turtlas beta: learn the world, one shell at a time</title>
+<meta name="theme-color" content="#03050b">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/beta/base.css?v=1">
+<link rel="stylesheet" href="/beta/beta.css?v=1">
+</head>
+<body>
+<a class="skip" href="#app" onclick="event.preventDefault();var m=document.getElementById('app');m.setAttribute('tabindex','-1');m.focus()">Skip to content</a>
+<header class="top">
+  <a class="brand" href="#home" aria-label="Turtlas home">
+    <svg viewBox="0 0 160 128" aria-hidden="true"><path d="M20 92Q20 26 76 26Q132 26 132 92Z" fill="var(--deep)"/><rect x="36" y="88" width="24" height="26" rx="10" fill="var(--mid)"/><rect x="92" y="88" width="24" height="26" rx="10" fill="var(--mid)"/><path d="M128 78q16-2 20 10l-4 8-18-4z" fill="var(--mid)"/><circle cx="141" cy="76" r="15" fill="var(--mid)"/><circle cx="146" cy="72" r="3.4" fill="#03050b"/><circle cx="147" cy="71" r="1.1" fill="#fff"/><path d="M20 92Q20 26 76 26Q132 26 132 92Z" fill="var(--deep)"/><path d="M38 58q8-10 20-6t6 16-18 6-14-6zM78 40q14-6 24 4t-2 18-16 2-10-10zM88 74q10-2 16 6t-8 12-12-6z" fill="#e8ecff" opacity=".92"/><path d="M76 26Q54 58 76 92M76 26Q98 58 76 92M20 62H132" stroke="#9fb0ff" stroke-opacity=".45" stroke-width="1.6" fill="none"/><path d="M20 92Q20 26 76 26Q132 26 132 92Z" fill="none" stroke="#e8ecff" stroke-width="4"/><rect x="14" y="88" width="124" height="10" rx="5" fill="#e8ecff"/></svg>
+    <span>Turtlas</span><em class="betatag">beta</em>
+  </a>
+  <nav class="nav" aria-label="Main">
+    <a href="#home" data-nav="home">The Path</a>
+    <a href="#shells" data-nav="shells">My shells</a>
+  </nav>
+</header>
+<main id="app"><div id="boot" style="display:grid;place-items:center;height:100%;color:#93a4ba"><p>Loading the world…</p></div></main>
+<nav class="tabs" aria-label="Main">
+  <a href="#home" data-nav="home"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>The Path</a>
+  <a href="#shells" data-nav="shells"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16a9 8 0 0 1 18 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 8v8M7 16l3-8M17 16l-3-8" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>My shells</a>
+</nav>
+<script>(function(){var f=window.fetch;window.fetch=function(u,o){if(typeof u==="string"&&/^(world|meta|geo)\.json$/.test(u))u="/"+u;return f.call(this,u,o)}})();</script>
+<script src="/vendor/d3.min.js"></script>
+<script src="/vendor/topojson-client.min.js"></script>
+<script src="/core.js?v=20261210"></script>
+<script src="/beta/beta.js?v=1"></script>
+</body>
+</html>
