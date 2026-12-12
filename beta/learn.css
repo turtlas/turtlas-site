@@ -20,26 +20,19 @@
 
 /* ---- the turtle ---- */
 .shell{display:block;overflow:visible}
-.shell .cp{fill:#0b2a1a;stroke:rgba(var(--ar),.7);stroke-width:2.5}
 .shell .tb{fill:#46558a;stroke:none}
-.shell .mg{fill:none;stroke:rgba(var(--ar),.28);stroke-width:5;stroke-dasharray:8 3.5}
 .shell .eye{fill:#d7defa}
-.shell .sc{fill:rgba(var(--ar),.1);stroke:rgba(var(--ar),.45);stroke-width:2;stroke-linejoin:round;transition:fill .3s}
-.shell .sc.w-prog{fill:rgba(var(--ar),.3)}
-.shell .sc.w-done{fill:var(--mid);stroke:var(--mid);stroke-width:3}
-.shell .gl{fill:rgb(var(--ar));opacity:.9}
-.shell .gl.gd{fill:#ffc83d;opacity:.95}
-.shell .sc.w-none{fill:none;stroke-dasharray:2 3;opacity:.35}
-.shell .sc.w-ready{fill:rgba(var(--ar),.2);stroke:var(--cream);animation:rdy 1.6s ease-in-out infinite}
-.shell .sc.w-gold{stroke:#ffc83d;stroke-width:3}
-.shell .w-pop{fill:rgb(var(--ar));stroke:#fff;stroke-width:1.5;stroke-linejoin:round;animation:pop 1.1s ease-out forwards;pointer-events:none}
-.shell .shl{font:800 9.5px var(--sans);letter-spacing:.06em;fill:var(--ink);opacity:.8;pointer-events:none;text-anchor:middle}
+.shell .sc{fill:#252d4d;stroke:none;transition:fill .3s}
+.shell .sc.w-prog{fill:#2f5a4a}
+.shell .sc.w-done{fill:rgb(var(--ar))}
+.shell .sc.w-none{fill:#151b33}
+.shell .sc.w-ready{fill:#3a4678;animation:rdy 1.6s ease-in-out infinite}
+.shell .sc.w-gold{stroke:none}
+.shell .w-pop{fill:rgb(var(--ar));stroke:none;animation:pop 1.1s ease-out forwards;pointer-events:none}
+.shell .shl{font:800 9.5px var(--sans);letter-spacing:.06em;fill:#cfd8ff;opacity:.85;pointer-events:none;text-anchor:middle}
 .shell .shl.on{fill:#04140b;opacity:1}
 .shell .shl.gd{fill:#4a3000;opacity:1}
-.shell.is-gold .cp{fill:#3a2808;stroke:#ffc83d}
-.shell.is-gold .mg{stroke:#ffc83d;opacity:.6}
-.shell.is-gold{filter:drop-shadow(0 0 16px rgba(255,200,61,.45))}
-@keyframes rdy{50%{fill:rgba(var(--ar),.42)}}
+@keyframes rdy{50%{fill:#5a6bb0}}
 @keyframes pop{0%{opacity:1}100%{opacity:0}}
 
 /* ---- topic page ---- */
@@ -48,8 +41,8 @@
 .tcard .cap{margin:10px 0 0;font:700 12px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--cream)}
 .tcard .tshell{display:flex;justify-content:center}
 .legendrow{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin-top:12px;color:var(--mute);font-size:12px}
-.legendrow i{display:inline-block;width:10px;height:10px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:rgba(var(--ar),.25);margin-right:5px;vertical-align:-1px}
-.legendrow i.d{background:var(--mid)}
+.legendrow i{display:inline-block;width:10px;height:10px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:#252d4d;margin-right:5px;vertical-align:-1px}
+.legendrow i.d{background:rgb(var(--ar))}
 .how3{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 .how3 span{border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:6px 13px;font:600 13px var(--sans);color:var(--mute)}
 .how3 b{color:var(--cream);margin-right:4px}
@@ -181,5 +174,3 @@
 }
 .lvl .feats{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
 
-.shell.has-glow{filter:drop-shadow(0 0 7px rgba(var(--ar),.5))}
-.shell .gl{opacity:1}
