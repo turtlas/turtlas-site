@@ -78,41 +78,54 @@
   }
 
 
-  /* ---------- the turtle: top-down, a hexagon for the world with six scutes around it ---------- */
+  /* ---------- the turtle: top-down, solid icon style. One hexagon for the world, six cells filling the oval shell ---------- */
   const ICON = {countries: '🌍', flags: '🚩', find: '📍', capitals: '🏛️', territories: '🏝️', rivers: '🏞️', outlines: '🔷', neighbours: '🧭', languages: '🗣️', currency: '💱'};
   const ABBR = {Europe: 'EU', Asia: 'AS', Africa: 'AF', Oceania: 'OC', 'South America': 'SA', 'North America': 'NA'};
-  /* direction of each scute from the centre, clockwise from top-left: North America, Europe, Asia, Oceania, Africa, South America */
-  const HEXDIR = {'Asia': 0, 'Oceania': 60, 'Africa': 120, 'South America': 180, 'North America': 240, 'Europe': 300};
+  /* centre angle of each cell (degrees, clockwise from east): top = Europe, then clockwise */
+  const CELLANG = {'Europe': 270, 'Asia': 330, 'Oceania': 30, 'Africa': 90, 'South America': 150, 'North America': 210};
   let gid = 0;
-  const hexPts = (cx, cy, r) => [0, 1, 2, 3, 4, 5].map(k => { const a = (-90 + 60 * k) * Math.PI / 180; return (cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1); }).join(' ');
+  const SHELL = (() => {
+    const cx = 100, cy = 120, rx = 71, ry = 80, rho = 27, f = n => n.toFixed(1), rad = d => d * Math.PI / 180;
+    const edge = d => { const a = rad(d), t = 1 / Math.sqrt(Math.pow(Math.cos(a) / rx, 2) + Math.pow(Math.sin(a) / ry, 2)); return [cx + t * Math.cos(a), cy + t * Math.sin(a)]; };
+    const vtx = d => [cx + rho * Math.cos(rad(d)), cy + rho * Math.sin(rad(d))];
+    const cells = {}, rays = [];
+    for (let k = 0; k < 6; k++) {
+      const a0 = k * 60, a1 = a0 + 60, v0 = vtx(a0), v1 = vtx(a1), e0 = edge(a0), e1 = edge(a1), mid = a0 + 30;
+      cells[mid] = {d: `M${f(v0[0])} ${f(v0[1])}L${f(e0[0])} ${f(e0[1])}A${rx} ${ry} 0 0 1 ${f(e1[0])} ${f(e1[1])}L${f(v1[0])} ${f(v1[1])}Z`, lx: cx + (rho + 0.5 * (Math.hypot(edge(mid)[0] - cx, edge(mid)[1] - cy) - rho)) * Math.cos(rad(mid)), ly: cy + (rho + 0.5 * (Math.hypot(edge(mid)[0] - cx, edge(mid)[1] - cy) - rho)) * Math.sin(rad(mid))};
+      rays.push(`M${f(v0[0])} ${f(v0[1])}L${f(e0[0])} ${f(e0[1])}`);
+    }
+    const hex = r => [0, 1, 2, 3, 4, 5].map(k => f(cx + r * Math.cos(rad(k * 60))) + ',' + f(cy + r * Math.sin(rad(k * 60)))).join(' ');
+    return {cells, rays: rays.join(''), hex: hex(rho - 6.5), cx, cy, rx, ry};
+  })();
+  const FLIP = 'M62 84C34 80 14 62 6 36C34 32 60 48 72 70Z';
+  const HIND = 'M64 160C44 164 32 180 30 200C54 200 70 188 78 170Z';
   function shellSVG(T, size, state) {
     const id = 'g' + (++gid), conts = activeConts(T), gold = isGold(T), big = size >= 150;
-    const cx = 100, cy = 118, sp = 26.6, rr = 23.6;
-    let o = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#d98a00"/></linearGradient></defs>`;
-    /* head, tail and four flippers sit behind the shell */
-    o += `<g class="tb-g"><ellipse class="tb" cx="100" cy="28" rx="18" ry="22"/><circle class="eye" cx="92.5" cy="22" r="2.4"/><circle class="eye" cx="107.5" cy="22" r="2.4"/>`
-      + `<path class="tb" d="M92 192L100 218L108 192Z"/>`
-      + `<ellipse class="tb" cx="32" cy="66" rx="12" ry="27" transform="rotate(-52 32 66)"/><ellipse class="tb" cx="168" cy="66" rx="12" ry="27" transform="rotate(52 168 66)"/>`
-      + `<ellipse class="tb" cx="46" cy="176" rx="10" ry="20" transform="rotate(38 46 176)"/><ellipse class="tb" cx="154" cy="176" rx="10" ry="20" transform="rotate(-38 154 176)"/></g>`;
-    o += `<ellipse class="cp" cx="100" cy="118" rx="77" ry="85"/><ellipse class="mg" cx="100" cy="118" rx="70" ry="78"/>`;
-    const fillOf = (cls) => cls === 'w-gold' ? ` style="fill:url(#${id})"` : '';
+    const fill = cls => cls === 'w-gold' ? ` style="fill:url(#${id}g)"` : '';
+    let o = `<defs><linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#d98a00"/></linearGradient>`
+      + `<mask id="${id}m" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="224"><rect width="200" height="224" fill="#fff"/><path d="${SHELL.rays}" stroke="#000" stroke-width="5" stroke-linecap="butt" fill="none"/></mask></defs>`;
+    /* head, flippers and tail */
+    o += `<g class="tb-g"><path class="tb" d="M100 8C115 8 122 24 119 42L81 42C78 24 85 8 100 8Z"/><ellipse class="eye" cx="92" cy="24" rx="2.6" ry="3.4"/><ellipse class="eye" cx="108" cy="24" rx="2.6" ry="3.4"/>`
+      + `<path class="tb" d="${FLIP}"/><path class="tb" d="${FLIP}" transform="translate(200 0) scale(-1 1)"/><path class="tb" d="${HIND}"/><path class="tb" d="${HIND}" transform="translate(200 0) scale(-1 1)"/><path class="tb" d="M91 196L100 221L109 196Z"/></g>`;
+    o += `<ellipse class="cp" cx="100" cy="120" rx="78" ry="87"/><g mask="url(#${id}m)">`;
+    const lab = [];
     REGS.forEach(c => {
-      const a = HEXDIR[c] * Math.PI / 180, d = sp * Math.sqrt(3), x = cx + d * Math.cos(a), y = cy + d * Math.sin(a);
-      const has = conts.includes(c), done = contDone(T, c), cst = peek(T.id, c);
+      const cell = SHELL.cells[CELLANG[c]], has = conts.includes(c), done = contDone(T, c), cst = peek(T.id, c);
       let cls = 'w-empty';
       if (gold) cls = 'w-gold'; else if (!has) cls = 'w-none'; else if (done) cls = 'w-done'; else if (cst.left && cst.left.length) cls = 'w-prog';
-      o += `<polygon class="sc ${cls}"${fillOf(cls)} points="${hexPts(x, y, rr)}"/>`;
-      if (state && state.pop === c) o += `<polygon class="w-pop" points="${hexPts(x, y, rr)}"/>`;
-      if (big) o += `<text class="shl ${gold ? 'gd' : done ? 'on' : ''}" x="${x.toFixed(1)}" y="${(y + 3.4).toFixed(1)}">${ABBR[c]}</text>`;
+      o += `<path class="sc ${cls}"${fill(cls)} d="${cell.d}"/>`;
+      if (state && state.pop === c) o += `<path class="w-pop" d="${cell.d}"/>`;
+      if (big) lab.push(`<text class="shl ${gold ? 'gd' : done ? 'on' : ''}" x="${cell.lx.toFixed(1)}" y="${(cell.ly + 3.4).toFixed(1)}">${ABBR[c]}</text>`);
     });
+    o += '</g>';
     const ready = allDone(T), wc = gold ? 'w-gold' : ready ? 'w-ready' : 'w-empty';
-    o += `<polygon class="sc ${wc}"${fillOf(wc)} points="${hexPts(cx, cy, rr)}"/>`;
-    if (gold) o += `<path d="M90 119l7 7 14-16" fill="none" stroke="#5a3a00" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
-    else if (big) o += `<text class="shl ${ready ? '' : ''}" x="100" y="121.4">WORLD</text>`;
+    o += `<polygon class="sc ${wc}"${fill(wc)} points="${SHELL.hex}"/>`;
+    o += lab.join('');
+    if (gold) o += `<path d="M90 121l7 7 14-16" fill="none" stroke="#5a3a00" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+    else if (big) o += `<text class="shl" x="100" y="123.4" style="font-size:8.5px">WORLD</text>`;
     const h = Math.round(size * 224 / 200);
     return `<svg class="shell ${gold ? 'is-gold' : ''}" width="${size}" height="${h}" viewBox="0 0 200 224" role="img" aria-label="${esc(T.name)} shell: ${nDone(T)} of ${conts.length} sections filled${gold ? ', golden' : ''}">${o}</svg>`;
   }
-
 
   /* ---------- maps ---------- */
   const VIEWS = {
@@ -489,11 +502,27 @@
     S = null;
   }
 
+  /* ---------- hidden preview switch: turtlas.com/beta/#dev (not linked anywhere) ---------- */
+  function pageDev(a) {
+    app = a; document.title = 'Beta preview switch';
+    const w = show(`<a class="crumb" href="#home">← Home</a><div class="page-h" style="margin-top:6px"><div><div class="eyebrow">Beta only</div><h1>Preview switch</h1></div></div>
+      <p class="lead" style="margin:0 0 16px">Fill shells instantly to preview the golden turtle and badges. This only changes progress saved on this device.</p>
+      <div class="crows"><button class="btn" id="d1">Fill every shell except the world hexagon</button><button class="btn" id="d2">Make every shell golden</button><button class="btn" id="d3">Fill Europe and Asia on every shell</button><button class="btn" id="d4">Clear all shells</button></div>
+      <p class="fine" id="dmsg"></p><a class="btn primary" href="#progress" style="margin-top:12px">See my shells</a>`);
+    const fillAll = (gold, only) => { LIVE.forEach(T => { P.t[T.id] = P.t[T.id] || {}; activeConts(T).forEach(c => { if (!only || only.includes(c)) { const st = cs(T.id, c); st.done = Date.now(); st.left = []; } }); if (gold) P.gold[T.id] = Date.now(); }); save(); };
+    const say = t => $('#dmsg', w).textContent = t;
+    $('#d1', w).onclick = () => { P = {t: {}, gold: {}, last: null}; fillAll(false); say('Done. Every continent is filled; the world hexagons are waiting.'); };
+    $('#d2', w).onclick = () => { fillAll(true); say('Done. Every shell is golden.'); };
+    $('#d3', w).onclick = () => { P = {t: {}, gold: {}, last: null}; fillAll(false, ['Europe', 'Asia']); say('Done. Europe and Asia are filled.'); };
+    $('#d4', w).onclick = () => { P = {t: {}, gold: {}, last: null}; save(); say('Cleared.'); };
+  }
+
   /* ---------- hooks for the site's router (see pages.js) ---------- */
   const ready = fn => (a, spec) => { if (!INC.length) buildLookups(); S = null; return fn(a, spec); };
   const LIVEIDS = 'countries|flags|find|capitals|territories|outlines';
   const routes = [
     [/^learn$/, ready(a => pageLearn(a)), 'learn'],
+    [/^dev$/, ready(a => pageDev(a)), 'learn'],
     [new RegExp('^t-(' + LIVEIDS + ')$'), ready((a, id) => pageTopic(a, id)), 'learn'],
     [new RegExp('^cal-(' + LIVEIDS + ')$'), ready((a, id) => pageCal(a, id)), 'learn'],
     [new RegExp('^([qrp]-(?:' + LIVEIDS + ')-[a-z-]+)$'), ready((a, spec) => {

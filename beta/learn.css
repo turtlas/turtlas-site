@@ -20,22 +20,22 @@
 
 /* ---- the turtle ---- */
 .shell{display:block;overflow:visible}
-.shell .cp{fill:#06120c;stroke:rgba(var(--ar),.55);stroke-width:2}
-.shell .tb{fill:#08170f;stroke:rgba(var(--ar),.5);stroke-width:1.6}
+.shell .cp{fill:#0b2a1a;stroke:rgba(var(--ar),.7);stroke-width:2.5}
+.shell .tb{fill:#0f3322;stroke:rgba(var(--ar),.55);stroke-width:1.6;stroke-linejoin:round}
 .shell .mg{fill:none;stroke:rgba(var(--ar),.28);stroke-width:5;stroke-dasharray:8 3.5}
 .shell .eye{fill:rgba(var(--ar),.9)}
-.shell .sc{fill:rgba(var(--ar),.06);stroke:rgba(var(--ar),.42);stroke-width:1.5;stroke-linejoin:round;transition:fill .3s}
-.shell .sc.w-prog{fill:rgba(var(--ar),.24)}
-.shell .sc.w-done{fill:var(--mid);stroke:var(--cream2);filter:drop-shadow(0 0 5px var(--glow))}
+.shell .sc{fill:rgba(var(--ar),.1);stroke:rgba(var(--ar),.45);stroke-width:2;stroke-linejoin:round;transition:fill .3s}
+.shell .sc.w-prog{fill:rgba(var(--ar),.3)}
+.shell .sc.w-done{fill:var(--mid);stroke:var(--mid);stroke-width:3}
 .shell .sc.w-none{fill:none;stroke-dasharray:2 3;opacity:.35}
 .shell .sc.w-ready{fill:rgba(var(--ar),.2);stroke:var(--cream);animation:rdy 1.6s ease-in-out infinite}
-.shell .sc.w-gold{stroke:#ffe9a0;filter:drop-shadow(0 0 6px rgba(255,200,61,.7))}
+.shell .sc.w-gold{stroke:#ffc83d;stroke-width:3}
 .shell .w-pop{fill:rgb(var(--ar));stroke:#fff;stroke-width:1.5;stroke-linejoin:round;animation:pop 1.1s ease-out forwards;pointer-events:none}
 .shell .shl{font:800 9.5px var(--sans);letter-spacing:.06em;fill:var(--ink);opacity:.8;pointer-events:none;text-anchor:middle}
 .shell .shl.on{fill:#04140b;opacity:1}
 .shell .shl.gd{fill:#4a3000;opacity:1}
-.shell.is-gold .cp{fill:#1f1604;stroke:#ffc83d}
-.shell.is-gold .tb{fill:#1f1604;stroke:#e0a020}
+.shell.is-gold .cp{fill:#3a2808;stroke:#ffc83d}
+.shell.is-gold .tb{fill:#6b4a0c;stroke:#e0a020}
 .shell.is-gold .mg{stroke:#ffc83d;opacity:.6}
 .shell.is-gold .eye{fill:#ffe9a0}
 .shell.is-gold{filter:drop-shadow(0 0 16px rgba(255,200,61,.45))}
