@@ -222,10 +222,49 @@
     const st = gold ? `<span class="stt gold">★ ${esc(T.badge)}</span>` : n ? `<span class="stt on">${n} of ${tot} sections</span>` : started ? '<span class="stt on">Started</span>' : '<span class="stt">Not started</span>';
     return `<a class="feat ${gold ? 'gold' : ''}" href="#t-${T.id}"><div class="feat-top"><div class="ic">${ICON[T.id] || '🧩'}</div><div class="shmini">${shellSVG(T, 50)}</div></div><h3>${esc(T.name)}</h3><p>${esc(T.blurb)}</p>${st}</a>`;
   }
+  const refHTML = () => `<div class="refrow"><div class="eyebrow" style="margin-bottom:10px">Look things up first</div><div class="feats"><a class="feat" href="#atlas"><h3>🗺️ Atlas</h3><p>Every country, neighbours and capital.</p></a><a class="feat" href="#learn-flags"><h3>🚩 All the flags</h3><p>Browse every flag with its country.</p></a><a class="feat" href="#learn-capitals"><h3>🏛️ All the capitals</h3><p>Browse every capital city.</p></a><a class="feat" href="#learn-outlines"><h3>🔷 All the outlines</h3><p>Explore every country shape.</p></a></div></div>`;
+  const liveOf = L => TOPICS.filter(t => t.lvl === L.id && !t.soon);
+  const dotsHTML = k => '<span class="dots">' + '●'.repeat(k) + '<i>' + '●'.repeat(5 - k) + '</i></span>';
+  function ringSVG(g, m, size) {
+    const soon = !m, r = 24, span = 360 / Math.max(m, 1), gap = m > 1 ? 26 : 0, p = (ang) => [30 + r * Math.cos(ang * Math.PI / 180), 30 + r * Math.sin(ang * Math.PI / 180)];
+    let segs = '';
+    if (m <= 1) segs = `<circle cx="30" cy="30" r="${r}" fill="none" stroke="${!soon && g ? '#ffc83d' : '#252d4d'}" stroke-width="6"${soon ? ' stroke-dasharray="2 6"' : ''}/>`;
+    else for (let i = 0; i < m; i++) {
+      let a0 = -90 + i * span + gap / 2, a1 = -90 + (i + 1) * span - gap / 2; if (m <= 1) { a0 = -90; a1 = 269.9; }
+      const [x0, y0] = p(a0), [x1, y1] = p(a1);
+      segs += `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" fill="none" stroke="${!soon && i < g ? '#ffc83d' : '#252d4d'}" stroke-width="6" stroke-linecap="round"${soon ? ' stroke-dasharray="2 6"' : ''}/>`;
+    }
+    const txt = soon ? '<text x="30" y="35" text-anchor="middle" font-size="11.5" font-weight="800" fill="#8e9acb">soon</text>' : `<text x="30" y="27" text-anchor="middle" font-size="9" fill="#ffc83d">★</text><text x="30" y="41" text-anchor="middle" font-size="14" font-weight="800" fill="#eaf0ff">${g}/${m}</text>`;
+    return `<svg width="${size}" height="${size}" viewBox="0 0 60 60" aria-hidden="true">${segs}${txt}</svg>`;
+  }
+  function hereLevel() {
+    const r = resumeInfo(); if (r) return r.T.lvl;
+    const t = LIVE.find(T => !isGold(T)); return t ? t.lvl : 0;
+  }
+  function contHTML() {
+    const r = resumeInfo(), c = r ? {href: r.href, k: 'Continue', t: r.text, s: r.sub, b: 'Resume →'} : {href: '#t-countries', k: 'Start here', t: 'Countries', s: 'See a country, type its name', b: 'Start →'};
+    return `<div class="contc"><div><div class="eyebrow">${c.k}</div><h3>${esc(c.t)}</h3><p>${esc(c.s)}</p></div><a class="btn primary" href="${c.href}">${c.b}</a></div>`;
+  }
+  const SVGS = {"SHARK": "<svg viewBox=\"-4 -12 176 84\" width=\"100%\"><path d=\"M4 38C30 10 80 4 120 16C140 22 150 30 166 24L152 40L168 62C148 54 138 56 120 56C80 66 30 60 4 38Z\" fill=\"#5f86ad\"/><path d=\"M10 42C40 56 90 60 118 54C95 52 40 50 10 42Z\" fill=\"#dbe8f3\"/><path d=\"M62 12L78 -8L90 14Z\" fill=\"#4f759c\"/><path d=\"M74 46L60 68L92 52Z\" fill=\"#4f759c\"/><circle cx=\"24\" cy=\"34\" r=\"2.6\" fill=\"#0a1a30\"/><path d=\"M40 30q3 6 0 12M46 29q3 6 0 13M52 29q3 6 0 13\" stroke=\"#3d5f84\" stroke-width=\"1.6\" fill=\"none\"/></svg>", "JELLY": "<svg viewBox=\"0 0 80 110\" width=\"100%\"><defs><radialGradient id=\"jg\" cx=\".5\" cy=\".4\" r=\".7\"><stop offset=\"0\" stop-color=\"#ffd0ff\"/><stop offset=\"1\" stop-color=\"#9a6bff\"/></radialGradient><radialGradient id=\"jh\"><stop offset=\"0\" stop-color=\"#c78cff\" stop-opacity=\".35\"/><stop offset=\"1\" stop-color=\"#c78cff\" stop-opacity=\"0\"/></radialGradient></defs><circle cx=\"40\" cy=\"40\" r=\"46\" fill=\"url(#jh)\"/><path d=\"M8 44C8 8 72 8 72 44C62 52 52 46 40 52C28 46 18 52 8 44Z\" fill=\"url(#jg)\" opacity=\".92\"/><g stroke=\"#d9a8ff\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\" opacity=\".75\"><path d=\"M20 50C12 66 28 76 18 96\"/><path d=\"M32 52C24 68 40 80 30 106\"/><path d=\"M46 52C54 68 38 80 48 102\"/><path d=\"M58 50C66 64 52 76 60 92\"/></g></svg>", "ANGLER": "<svg viewBox=\"0 0 134 90\" width=\"100%\"><defs><radialGradient id=\"lg\"><stop offset=\"0\" stop-color=\"#fff6a8\"/><stop offset=\"1\" stop-color=\"#ffe66b\" stop-opacity=\"0\"/></radialGradient></defs><circle cx=\"26\" cy=\"12\" r=\"20\" fill=\"url(#lg)\"/><path d=\"M62 26C58 8 36 2 26 12\" stroke=\"#4a5b9a\" stroke-width=\"2.4\" fill=\"none\"/><circle cx=\"26\" cy=\"12\" r=\"5\" fill=\"#ffe66b\"/><path d=\"M24 56C24 26 74 16 100 36C110 42 116 50 126 48L128 66C118 62 112 66 100 70C70 84 26 82 24 56Z\" fill=\"#1e2a4f\" stroke=\"#3a4a85\" stroke-width=\"2\"/><path d=\"M114 56L132 42L132 72Z\" fill=\"#1e2a4f\" stroke=\"#3a4a85\" stroke-width=\"2\"/><path d=\"M28 60l6-9l6 9l6-9l6 9l6-9l6 9\" stroke=\"#e6ecff\" stroke-width=\"2\" fill=\"none\" stroke-linejoin=\"round\"/><circle cx=\"46\" cy=\"42\" r=\"6\" fill=\"#f4ffb0\"/><circle cx=\"47\" cy=\"42\" r=\"2.4\" fill=\"#10183a\"/></svg>", "DIVER": "<svg viewBox=\"-6 0 150 70\" width=\"100%\"><g stroke-linecap=\"round\"><path d=\"M34 34L12 44\" stroke=\"#1b2c5a\" stroke-width=\"9\"/><path d=\"M34 40L12 54\" stroke=\"#1b2c5a\" stroke-width=\"9\"/></g><ellipse cx=\"7\" cy=\"46\" rx=\"10\" ry=\"4\" transform=\"rotate(-24 7 46)\" fill=\"#ffc83d\"/><ellipse cx=\"7\" cy=\"57\" rx=\"10\" ry=\"4\" transform=\"rotate(20 7 57)\" fill=\"#ffc83d\"/><ellipse cx=\"62\" cy=\"38\" rx=\"31\" ry=\"12\" fill=\"#1b2c5a\"/><path d=\"M36 35H90\" stroke=\"#3dffa0\" stroke-width=\"2\"/><rect x=\"46\" y=\"17\" width=\"38\" height=\"12\" rx=\"6\" fill=\"#8fa4d6\"/><circle cx=\"86\" cy=\"23\" r=\"2.5\" fill=\"#ffc83d\"/><path d=\"M82 40L114 46\" stroke=\"#1b2c5a\" stroke-width=\"8\" stroke-linecap=\"round\"/><circle cx=\"116\" cy=\"46\" r=\"4\" fill=\"#f0b48a\"/><circle cx=\"98\" cy=\"32\" r=\"11\" fill=\"#1b2c5a\"/><rect x=\"101\" y=\"26\" width=\"17\" height=\"11\" rx=\"5\" fill=\"#9be8ff\" stroke=\"#0b1330\" stroke-width=\"2\"/><path d=\"M93 23L90 7\" stroke=\"#ffc83d\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>", "CORAL": "<svg viewBox=\"0 0 90 100\" width=\"100%\"><g stroke-linecap=\"round\" fill=\"none\"><path d=\"M44 100V54M44 78L20 56L16 32M44 66L68 46L72 24M44 54V22\" stroke=\"#ff6f91\" stroke-width=\"8\"/><path d=\"M20 56L10 52M68 46L80 44M16 32L8 26\" stroke=\"#ff6f91\" stroke-width=\"6\"/></g><ellipse cx=\"22\" cy=\"96\" rx=\"20\" ry=\"9\" fill=\"#ff9f5a\"/><ellipse cx=\"68\" cy=\"97\" rx=\"18\" ry=\"8\" fill=\"#b583ff\"/></svg>", "SEAWEED": "<svg viewBox=\"0 0 70 120\" width=\"100%\"><g fill=\"none\" stroke-linecap=\"round\" stroke-width=\"6\"><path d=\"M12 120C0 98 22 88 12 66C2 46 20 34 12 8\" stroke=\"#22c58b\"/><path d=\"M34 120C22 100 44 88 34 70C26 50 42 38 36 22\" stroke=\"#17a874\"/><path d=\"M56 120C46 102 66 92 56 74C50 58 62 48 58 34\" stroke=\"#22c58b\"/></g></svg>", "BFISH": "<svg viewBox=\"0 0 30 16\" width=\"100%\"><path d=\"M22 8L30 1V15Z\" fill=\"#7fd6ff\"/><ellipse cx=\"12\" cy=\"8\" rx=\"11\" ry=\"6\" fill=\"#7fd6ff\"/><circle cx=\"6\" cy=\"7\" r=\"1.3\" fill=\"#10183a\"/></svg>", "WRECK": "<svg viewBox=\"0 0 170 110\" width=\"100%\"><g transform=\"rotate(-9 85 60)\"><path d=\"M10 62L160 62L138 98L32 98Z\" fill=\"#3a2d2a\" stroke=\"#5a443a\" stroke-width=\"3\"/><path d=\"M86 62L112 8\" stroke=\"#5a443a\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M112 10L146 34L104 48Z\" fill=\"#bcc7e8\" opacity=\".45\"/><circle cx=\"50\" cy=\"78\" r=\"6\" fill=\"#0d1330\" stroke=\"#7a604e\" stroke-width=\"2\"/><circle cx=\"80\" cy=\"80\" r=\"6\" fill=\"#0d1330\" stroke=\"#7a604e\" stroke-width=\"2\"/><circle cx=\"110\" cy=\"78\" r=\"6\" fill=\"#0d1330\" stroke=\"#7a604e\" stroke-width=\"2\"/></g></svg>", "CHEST": "<svg viewBox=\"-20 -24 100 80\" width=\"100%\"><defs><radialGradient id=\"cg\"><stop offset=\"0\" stop-color=\"#ffe27a\" stop-opacity=\".9\"/><stop offset=\"1\" stop-color=\"#ffc83d\" stop-opacity=\"0\"/></radialGradient></defs><circle cx=\"30\" cy=\"12\" r=\"44\" fill=\"url(#cg)\"/><path d=\"M4 26H56V52H4Z\" fill=\"#8a5a2b\"/><path d=\"M4 26C4 6 56 6 56 26Z\" fill=\"#a8702f\"/><rect x=\"26\" y=\"22\" width=\"8\" height=\"12\" rx=\"2\" fill=\"#ffc83d\"/><path d=\"M8 14L14 4L24 10L36 2L46 10L52 14Z\" fill=\"#ffd54f\"/></svg>"};
+  const ZONES = [['Sunlit shallows', '10 m'], ['Coral reef', '40 m'], ['Twilight zone', '200 m'], ['Midnight zone', '1,000 m'], ['The seafloor', '4,000 m']];
+  const CRIT = [['SEAWEED', 336, 20, 30, .09, 0], ['DIVER', 16, 140, 104, .13, 0], ['BFISH', 150, 160, 16, .12, 0], ['BFISH', 172, 176, 12, .1, 0], ['BFISH', 128, 180, 12, .1, 0], ['CORAL', 10, 400, 44, .09, 0], ['CORAL', 330, 406, 36, .08, 1], ['SHARK', 196, 425, 140, .09, 0], ['JELLY', 284, 610, 36, .11, 0], ['JELLY', 56, 700, 24, .09, 0], ['ANGLER', 22, 860, 80, .1, 0], ['WRECK', 26, 1090, 120, .13, 0], ['CHEST', 282, 1120, 64, .2, 0]];
+  function trailHTML() {
+    const W = 390, H = 1200, y0 = 60, gap = 230, here = hereLevel();
+    const path = `M110 ${y0}C110 ${y0 + 100} 290 ${y0 + gap - 100} 290 ${y0 + gap}S110 ${y0 + 2 * gap - 100} 110 ${y0 + 2 * gap}S290 ${y0 + 3 * gap - 100} 290 ${y0 + 3 * gap}S110 ${y0 + 4 * gap - 100} 110 ${y0 + 4 * gap}`;
+    const pc = (v, t) => (v / t * 100).toFixed(2) + '%';
+    const nodes = LEVELS.map((L, k) => {
+      const live = liveOf(L), m = live.length, g = live.filter(isGold).length, soon = !m, isHere = k === here, left = k % 2 === 0, x = left ? 110 : 290, y = y0 + k * gap;
+      const st = isHere ? 'You are here' : soon ? 'Coming soon' : g === m ? 'All golden ★' : `${g} of ${m} golden`;
+      const lab = left ? `left:calc(${pc(x, W)} + 50px)` : `right:calc(${pc(W - x, W)} + 50px);text-align:right`;
+      return `<a class="tn ${isHere ? 'here' : ''} ${soon ? 'soon' : ''}" href="#lv-${k}" style="left:${pc(x, W)};top:${pc(y, H)}" aria-label="${L.name}">${ringSVG(g, m, 56)}</a><a class="tl" href="#lv-${k}" style="${lab};top:${pc(y, H)}"><b>${L.name}</b><em class="zn">${ZONES[k][0]}</em>${dotsHTML(k + 1)}<small class="${isHere ? 'on' : ''}">${st}</small></a>`;
+    }).join('');
+    const meter = `<svg class="meter" viewBox="0 0 30 ${H}" preserveAspectRatio="none" aria-hidden="true"><line x1="14" y1="20" x2="14" y2="${y0 + 4 * gap + 30}" stroke="rgba(160,200,230,.16)" stroke-width="1.5" stroke-dasharray="2 5"/>${LEVELS.map((L, k) => `<line x1="10" y1="${y0 + k * gap}" x2="18" y2="${y0 + k * gap}" stroke="rgba(160,200,230,.35)" stroke-width="1.5"/>`).join('')}</svg>` + ZONES.map((z, k) => `<span class="dm" style="top:${pc(y0 + k * gap + 8, H)}">${z[1]}</span>`).join('');
+    const crit = CRIT.map(([n, x, y, w, o, fl]) => `<div class="crit" style="left:${pc(x, W)};top:${pc(y, H)};width:${pc(w, W)};opacity:${o}${fl ? ';transform:scaleX(-1)' : ''}">${SVGS[n]}</div>`).join('');
+    const floor = `<svg class="floor" viewBox="0 0 390 160" preserveAspectRatio="none" style="top:${pc(1040, H)};height:${pc(160, H)}" aria-hidden="true"><path d="M0 62C60 40 130 70 200 52S330 36 390 58V160H0Z" fill="#070d22"/><path d="M0 62C60 40 130 70 200 52S330 36 390 58" fill="none" stroke="rgba(160,225,255,.14)" stroke-width="1.5"/><path d="M0 104C70 84 140 110 220 94S340 84 390 100V160H0Z" fill="#050918"/></svg>`;
+    return `<div class="trail"><svg class="tpath" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${path}" fill="none" stroke="#2c3a78" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 11"/></svg>${meter}${floor}${crit}${nodes}</div>`;
+  }
   function pathHTML(withHead) {
-    const lv = LEVELS.map(L => `<div class="lvl"><div class="lvlhead"><span class="lvln">${L.id + 1}</span><div><h3>${L.name}</h3><p>${L.line}</p></div></div><div class="feats">${TOPICS.filter(t => t.lvl === L.id).map(featHTML).join('')}</div></div>`).join('');
-    return (withHead ? '<h2>Your path</h2><p>Five levels, one shell per topic. Open any of them, nothing is locked.</p>' : '') + lv
-      + `<div class="refrow"><div class="eyebrow" style="margin-bottom:10px">Look things up first</div><div class="feats"><a class="feat" href="#atlas"><h3>🗺️ Atlas</h3><p>Every country, neighbours and capital.</p></a><a class="feat" href="#learn-flags"><h3>🚩 All the flags</h3><p>Browse every flag with its country.</p></a><a class="feat" href="#learn-capitals"><h3>🏛️ All the capitals</h3><p>Browse every capital city.</p></a><a class="feat" href="#learn-outlines"><h3>🔷 All the outlines</h3><p>Explore every country shape.</p></a></div></div>`;
+    return (withHead ? '<h2>Your journey</h2>' : '') + '<span class="openpill">🔓 Every stop is open. Start anywhere.</span>' + trailHTML() + refHTML();
   }
   function resumeHTML() {
     const r = resumeInfo(); if (!r) return '';
@@ -242,8 +281,38 @@
 
   function pageLearn(a) {
     app = a; document.title = 'Learn the world: Turtlas';
-    show(`<div class="page-h"><div><div class="eyebrow">📖 Learn</div><h1>Learn the world</h1></div></div><p class="lead" style="margin:0 0 4px">Pick a topic. Take the test, practise what you missed, retake until perfect.</p>${resumeHTML() ? '<div style="margin-top:16px">' + resumeHTML() + '</div>' : ''}${pathHTML(false)}`);
+    const oc = D.documentElement.classList.contains('ocean');
+    show(`<div class="deep"></div><div class="page-h"><div><div class="eyebrow">📖 Learn</div><h1>${oc ? 'Your dive' : 'Your journey'}</h1></div></div><span class="openpill">🔓 ${oc ? 'Every depth is open. Dive anywhere.' : 'Every stop is open. Start anywhere.'}</span>${contHTML()}${trailHTML()}${refHTML()}`, 'jr');
   }
+  function pageLevel(a, n) {
+    app = a; const L = LEVELS[n]; if (!L) return go('#learn');
+    document.title = L.name + ': Turtlas';
+    const tps = TOPICS.filter(t => t.lvl === n);
+    show(`<a class="back" href="#learn">← Your journey</a><div class="page-h" style="margin-top:8px"><div><div class="eyebrow">Level ${n + 1} ${dotsHTML(n + 1)}</div><h1>${L.name}</h1></div></div><p class="lead" style="margin:0 0 4px">${esc(L.line)}</p><div class="feats lvfeats" style="margin-top:16px">${tps.map(featHTML).join('')}</div>`);
+  }
+
+
+  /* ---------- settings ---------- */
+  const SETK = 'tlb-set';
+  const getSet = () => { try { return Object.assign({theme: 'ocean', crit: true, rm: false}, JSON.parse(localStorage.getItem(SETK) || '{}')); } catch (e) { return {theme: 'ocean', crit: true, rm: false}; } };
+  function applySet() { const S2 = getSet(), c = D.documentElement.classList; c.toggle('ocean', S2.theme !== 'neon'); c.toggle('nocrit', !S2.crit); c.toggle('rm', !!S2.rm); }
+  function pageSettings(a) {
+    app = a; document.title = 'Settings: Turtlas';
+    const S2 = getSet(), seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button data-k="${k}" data-v="${v}" aria-pressed="${String(S2[k]) === String(v)}">${l}</button>`).join('')}</div>`;
+    show(`<div class="page-h"><div><div class="eyebrow">⚙ Settings</div><h1>Make it yours</h1></div></div>
+      <div class="setc"><div class="setr"><div><b>Theme</b><p>Ocean adds a faint depth tint. Neon classic is the original look.</p></div>${seg('theme', [['ocean', 'Ocean'], ['neon', 'Neon classic']])}</div>
+      <div class="setr"><div><b>Sea creatures</b><p>Faint silhouettes on the journey screen.</p></div>${seg('crit', [[true, 'On'], [false, 'Off']])}</div>
+      <div class="setr"><div><b>Reduce motion</b><p>Calmer animations.</p></div>${seg('rm', [[true, 'On'], [false, 'Off']])}</div></div>
+      <div class="setc"><div class="setr"><div><b>Account</b><p>Sign in with Google to keep progress on every device and add friends. Coming soon. For now your progress lives on this device.</p></div><button class="btn" disabled>Coming soon</button></div>
+      <div class="setr"><div><b>Progress code</b><p>Copy a code to move your progress to another device, or paste one to restore it.</p></div><div class="setb"><button class="btn" id="stExp">Copy my code</button><button class="btn" id="stImp">Restore from code</button></div></div>
+      <div class="setr"><div><b style="color:#ff8a8a">Reset progress</b><p>Clears every shell on this device.</p></div><button class="btn" id="stRst">Reset</button></div><p id="stMsg" class="setmsg" role="status"></p></div>`);
+    $$('.seg button', app).forEach(b => b.addEventListener('click', () => { const S3 = getSet(); S3[b.dataset.k] = b.dataset.v === 'true' ? true : b.dataset.v === 'false' ? false : b.dataset.v; try { localStorage.setItem(SETK, JSON.stringify(S3)); } catch (e) {} applySet(); pageSettings(app); }));
+    const msg = t => { $('#stMsg', app).textContent = t; };
+    $('#stExp', app).addEventListener('click', () => { const code = 'TLB1:' + btoa(unescape(encodeURIComponent(localStorage.getItem('tlb1') || '{}'))); (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(() => msg('Code copied. Paste it into Restore on the other device.'), () => msg(code)); });
+    $('#stImp', app).addEventListener('click', () => { const c = prompt('Paste your progress code'); if (!c) return; try { const j = decodeURIComponent(escape(atob(c.trim().replace(/^TLB1:/, '')))); const o = JSON.parse(j); if (!o || typeof o !== 'object' || !o.t) throw 0; localStorage.setItem('tlb1', j); msg('Restored. Reloading…'); setTimeout(() => location.reload(), 500); } catch (e) { msg('That code did not work. Check you copied all of it.'); } });
+    let armed = false; $('#stRst', app).addEventListener('click', e => { if (!armed) { armed = true; e.target.textContent = 'Tap again to confirm'; return; } try { localStorage.removeItem('tlb1'); } catch (er) {} msg('Progress cleared. Reloading…'); setTimeout(() => location.reload(), 500); });
+  }
+  applySet();
 
   /* ---------- topic page ---------- */
   const STUDY = {countries: ['#atlas', 'Open the atlas'], flags: ['#learn-flags', 'Browse all the flags'], capitals: ['#learn-capitals', 'Browse all the capitals'], outlines: ['#learn-outlines', 'Explore all the outlines'], find: ['#atlas', 'Open the atlas']};
@@ -523,6 +592,8 @@
   const routes = [
     [/^learn$/, ready(a => pageLearn(a)), 'learn'],
     [/^dev$/, ready(a => pageDev(a)), 'learn'],
+    [/^settings$/, ready(a => pageSettings(a)), 'settings'],
+    [/^lv-([0-4])$/, ready((a, n) => pageLevel(a, +n)), 'learn'],
     [new RegExp('^t-(' + LIVEIDS + ')$'), ready((a, id) => pageTopic(a, id)), 'learn'],
     [new RegExp('^cal-(' + LIVEIDS + ')$'), ready((a, id) => pageCal(a, id)), 'learn'],
     [new RegExp('^([qrp]-(?:' + LIVEIDS + ')-[a-z-]+)$'), ready((a, spec) => {
