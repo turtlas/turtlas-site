@@ -227,3 +227,37 @@ html.rm *{animation:none!important;transition:none!important}
 .setr p{margin:3px 0 0;color:var(--mute);font-size:13px;line-height:1.45}
 .setb{display:flex;gap:8px;flex-wrap:wrap}
 .setmsg{margin:0;padding:0 16px 12px;color:var(--mid);font-size:13px;min-height:1px}
+
+/* ---- guided path ---- */
+.atlaslink{display:flex;align-items:center;gap:14px;padding:14px 16px;margin:6px 0 0;border:1px solid #1d2756;border-radius:16px;background:#0b1030;text-decoration:none;color:var(--ink)}
+.atlaslink:hover{border-color:#2c3a78}
+.atlaslink .ai{font-size:26px}
+.atlaslink div{flex:1;min-width:0}
+.atlaslink b{display:block}
+.atlaslink p{margin:3px 0 0;color:var(--mute);font-size:13px}
+.atlaslink .ag{font-weight:800;font-size:13px;color:var(--mid);white-space:nowrap}
+.stepbar{display:flex;gap:5px;margin-top:10px}
+.stepbar i{flex:1;height:5px;border-radius:9px;background:#252d4d}
+.stepbar i.g{background:#ffc83d}
+.stepbar i.n{background:#3dffa0}
+.stps{display:flex;flex-direction:column;gap:10px}
+.stp{display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid #1d2756;border-radius:16px;background:#0b1030;text-decoration:none;color:var(--ink)}
+.stp:hover{border-color:#2c3a78}
+.stp.n{border-color:#1f8a56}
+.stp .sn{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#252d4d;color:#cfd8ff;font:800 14px var(--sans)}
+.stp.n .sn{background:#3dffa0;color:#04210f}
+.stp.g .sn{background:#ffc83d;color:#3a2600}
+.stp div{flex:1;min-width:0}
+.stp b{display:block}
+.stp small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.stp .sst{font:800 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:#8e9acb;white-space:nowrap}
+.stp.n .sst{color:#3dffa0}
+.stp.g .sst{color:#ffc83d}
+.feat .stepn{font:800 10.5px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:#8e9acb;margin-bottom:8px}
+.feat.next{border-color:#1f8a56}
+.feat.next .stepn{color:#3dffa0}
+.cc.cr.next{border-color:#1f8a56}
+.cc.cr.next .go{color:#3dffa0;font-weight:800}
+.kindsw{flex-wrap:nowrap!important;overflow-x:auto;gap:6px!important;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.kindsw::-webkit-scrollbar{display:none}
+.kindsw a{padding:8px 9px!important;font-size:12.5px!important;white-space:nowrap;flex:none}

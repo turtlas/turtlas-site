@@ -220,9 +220,10 @@
     const n = nDone(T), tot = activeConts(T).length, gold = isGold(T);
     const started = Object.keys(P.t[T.id] || {}).some(c => peek(T.id, c).left || peek(T.id, c).done);
     const st = gold ? `<span class="stt gold">★ ${esc(T.badge)}</span>` : n ? `<span class="stt on">${n} of ${tot} sections</span>` : started ? '<span class="stt on">Started</span>' : '<span class="stt">Not started</span>';
-    return `<a class="feat ${gold ? 'gold' : ''}" href="#t-${T.id}"><div class="feat-top"><div class="ic">${ICON[T.id] || '🧩'}</div><div class="shmini">${shellSVG(T, 50)}</div></div><h3>${esc(T.name)}</h3><p>${esc(T.blurb)}</p>${st}</a>`;
+    const nt = nextTopic(), stt2 = (T === nt && !n && !started) ? '<span class="stt on">Start here</span>' : st;
+    return `<a class="feat ${gold ? 'gold' : ''} ${T === nt ? 'next' : ''}" href="#t-${T.id}"><div class="stepn">Step ${stepNo(T)} of ${LIVE.length}</div><div class="feat-top"><div class="ic">${ICON[T.id] || '🧩'}</div><div class="shmini">${shellSVG(T, 50)}</div></div><h3>${esc(T.name)}</h3><p>${esc(T.blurb)}</p>${stt2}</a>`;
   }
-  const refHTML = () => `<div class="refrow"><div class="eyebrow" style="margin-bottom:10px">Look things up first</div><div class="feats"><a class="feat" href="#atlas"><h3>🗺️ Atlas</h3><p>Every country, neighbours and capital.</p></a><a class="feat" href="#learn-flags"><h3>🚩 All the flags</h3><p>Browse every flag with its country.</p></a><a class="feat" href="#learn-capitals"><h3>🏛️ All the capitals</h3><p>Browse every capital city.</p></a><a class="feat" href="#learn-outlines"><h3>🔷 All the outlines</h3><p>Explore every country shape.</p></a></div></div>`;
+  const refHTML = () => `<a class="atlaslink" href="#atlas"><span class="ai">🗺️</span><div><b>Want to look things up first?</b><p>The Atlas has every country, flag, capital and outline to browse.</p></div><span class="ag">Open the Atlas →</span></a>`;
   const liveOf = L => TOPICS.filter(t => t.lvl === L.id && !t.soon);
   const dotsHTML = k => '<span class="dots">' + '●'.repeat(k) + '<i>' + '●'.repeat(5 - k) + '</i></span>';
   function ringSVG(g, m, size) {
@@ -241,7 +242,24 @@
     const r = resumeInfo(); if (r) return r.T.lvl;
     const t = LIVE.find(T => !isGold(T)); return t ? t.lvl : 0;
   }
+  const stepNo = T => LIVE.indexOf(T) + 1;
+  const nextTopic = () => LIVE.find(T => !isGold(T));
+  const stepBar = () => { const nt = nextTopic(); return `<div class="stepbar" aria-hidden="true">${LIVE.map(T => `<i class="${isGold(T) ? 'g' : T === nt ? 'n' : ''}"></i>`).join('')}</div>`; };
+  function stepsHTML() {
+    const nt = nextTopic(), first = !Object.keys(P.t).length;
+    return `<h2>Your path</h2><p class="lead" style="margin:6px 0 14px">Follow the steps in order, or jump to any. Nothing is locked.</p><div class="stps">${LIVE.map((T, i) => {
+      const g = isGold(T), n = nDone(T), tot = activeConts(T).length, here = T === nt;
+      const st = g ? '★ Golden' : n ? `${n} of ${tot}` : here ? (first ? 'Start here' : 'Next') : '';
+      return `<a class="stp ${g ? 'g' : ''} ${here ? 'n' : ''}" href="#t-${T.id}"><span class="sn">${g ? '✓' : i + 1}</span><div><b>${esc(T.name)}</b><small>${esc(T.blurb)}</small></div><span class="sst">${st}</span></a>`;
+    }).join('')}</div>`;
+  }
   function contHTML() {
+    const r = resumeInfo(), nt = nextTopic(), first = !Object.keys(P.t).length;
+    if (r) return `<div class="contc"><div><div class="eyebrow">Continue · Step ${stepNo(r.T)} of ${LIVE.length}</div><h3>${esc(r.text)}</h3><p>${esc(r.sub)}</p>${stepBar()}</div><a class="btn primary" href="${r.href}">Resume →</a></div>`;
+    if (!nt) return `<div class="contc"><div><div class="eyebrow">All done</div><h3>Every shell is golden</h3><p>Retake any test, or browse the Atlas.</p></div><a class="btn primary" href="#atlas">Atlas →</a></div>`;
+    return `<div class="contc"><div><div class="eyebrow">${first ? 'Start here' : 'Your next step'} · Step ${stepNo(nt)} of ${LIVE.length}</div><h3>${esc(nt.name)}</h3><p>${esc(nt.blurb)}</p>${stepBar()}</div><a class="btn primary" href="#t-${nt.id}">${first ? 'Start →' : 'Go →'}</a></div>`;
+  }
+  function contHTML_old() {
     const r = resumeInfo(), c = r ? {href: r.href, k: 'Continue', t: r.text, s: r.sub, b: 'Resume →'} : {href: '#t-countries', k: 'Start here', t: 'Countries', s: 'See a country, type its name', b: 'Start →'};
     return `<div class="contc"><div><div class="eyebrow">${c.k}</div><h3>${esc(c.t)}</h3><p>${esc(c.s)}</p></div><a class="btn primary" href="${c.href}">${c.b}</a></div>`;
   }
@@ -320,10 +338,11 @@
     app = a; const T = TOP[tid]; if (!T || T.soon) return go('#home');
     document.title = T.name + ': Turtlas';
     const conts = activeConts(T), ready = allDone(T), gold = isGold(T);
+    const nextC = conts.find(c => !contDone(T, c)), anyStarted = conts.some(c => peek(tid, c).left || peek(tid, c).done);
     const rows = REGS.map(c => {
       if (!conts.includes(c)) return `<div class="cc cr none"><span class="hx"></span><div><b>${c}</b><small>No ${T.noun} here</small></div></div>`;
-      const st = statusOf(T, c), cta = st.k === 'done' ? 'Retake' : st.k === 'prog' ? 'Continue' : 'Start';
-      return `<a class="cc cr ${st.k}" href="#q-${tid}-${slug(c)}"><span class="hx">${st.k === 'done' ? '✓' : ''}</span><div><b>${c}</b><small>${countTxt(T, c)} · ${st.t}</small></div><span class="go">${cta} →</span></a>`;
+      const st = statusOf(T, c), isNext = c === nextC && st.k === 'new' && !anyStarted, cta = st.k === 'done' ? 'Retake' : st.k === 'prog' ? 'Continue' : isNext ? 'Start here' : 'Start';
+      return `<a class="cc cr ${st.k} ${isNext ? 'next' : ''}" href="#q-${tid}-${slug(c)}"><span class="hx">${st.k === 'done' ? '✓' : ''}</span><div><b>${c}</b><small>${countTxt(T, c)} · ${st.t}</small></div><span class="go">${cta} →</span></a>`;
     }).join('');
     const worldN = poolOf(T, 'World').length, ws = peek(tid, 'World');
     const world = ready
@@ -331,7 +350,7 @@
       : `<div class="cc cr lock"><span class="hx"></span><div><b>The world test</b><small>Fill all ${conts.length} sections first. This is the middle of the shell.</small></div></div>`;
     const sd = STUDY[tid];
     show(`<a class="crumb" href="#learn">← Learn</a>
-    <div class="page-h" style="margin-top:6px"><div><div class="eyebrow">${ICON[tid] || ''} ${LEVELS[T.lvl].name} · Topic</div><h1>${esc(T.name)}</h1></div></div>
+    <div class="page-h" style="margin-top:6px"><div><div class="eyebrow">${ICON[tid] || ''} Step ${stepNo(T)} of ${LIVE.length} · ${LEVELS[T.lvl].name}</div><h1>${esc(T.name)}</h1></div></div>
     <p class="lead" style="margin:0 0 16px">${esc(T.blurb)}</p>
     <div class="tpg">
       <div class="card tcard"><div class="tshell">${shellSVG(T, 250)}</div><p class="cap">${gold ? '★ ' + esc(T.badge) : `${nDone(T)} of ${conts.length} sections filled`}</p><div class="legendrow"><span><i></i>to do</span><span><i class="d"></i>filled</span></div></div>
@@ -566,7 +585,8 @@
     const body = world
       ? `<h1>Golden shell</h1><p class="lead">You earned the <b>${esc(T.badge)}</b> badge. Every one of ${poolOf(T, 'World').length} ${esc(T.noun)}, perfect.</p>`
       : `<h1>${esc(c)} is yours</h1><p class="lead">A perfect run. That section of the ${esc(T.name)} shell is filled.</p>`;
-    const nextBtn = world ? '' : nextC ? `<a class="btn primary big" href="#q-${S.tid}-${slug(nextC)}">Next: ${esc(nextC)}<small>${countTxt(T, nextC)}</small></a>` : `<a class="btn primary big" href="#q-${S.tid}-world">Take the world test<small>Go for the golden shell</small></a>`;
+    const ntp = world ? LIVE.find(x => !isGold(x)) : null;
+    const nextBtn = world ? (ntp ? `<a class="btn primary big" href="#t-${ntp.id}">Next step: ${esc(ntp.name)}<small>Step ${stepNo(ntp)} of ${LIVE.length}</small></a>` : '') : nextC ? `<a class="btn primary big" href="#q-${S.tid}-${slug(nextC)}">Next: ${esc(nextC)}<small>${countTxt(T, nextC)}</small></a>` : `<a class="btn primary big" href="#q-${S.tid}-world">Take the world test<small>Go for the golden shell</small></a>`;
     show(`<div class="res cele ${world ? 'goldcele' : ''}"><div class="tshell">${shellSVG(T, world ? 260 : 220, {pop: world ? null : c})}</div>${body}${nextBtn}<a class="btn" href="#t-${S.tid}">Back to the shell</a></div>`);
     S = null;
   }
@@ -610,5 +630,5 @@
     }), 'learn']
   ];
   const E = f => (...a) => { if (!INC.length) buildLookups(); return f(...a); };
-  window.BETA = {routes, cta: E(cta), resumeHTML: E(resumeHTML), pathHTML: E(pathHTML), howHTML, shellsHTML: E(shellsHTML), bindShells, P: () => P, S: () => S, TOP, judge, poolOf, ent};
+  window.BETA = {routes, cta: E(cta), resumeHTML: E(resumeHTML), pathHTML: E(pathHTML), stepsHTML: E(stepsHTML), howHTML, shellsHTML: E(shellsHTML), bindShells, P: () => P, S: () => S, TOP, judge, poolOf, ent};
 })();
