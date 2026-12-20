@@ -35,7 +35,7 @@
   let P = {};
   try { P = JSON.parse(localStorage.getItem('tlb1')) || {}; } catch (e) {}
   P.t = P.t || {}; P.gold = P.gold || {}; P.last = P.last || null;
-  const save = () => { try { localStorage.setItem('tlb1', JSON.stringify(P)); } catch (e) {} };
+  const save = () => { try { localStorage.setItem('tlb1', JSON.stringify(P)); } catch (e) {} if (window.ACCT && window.ACCT.touch) window.ACCT.touch(); };
   const cs = (tid, c) => ((P.t[tid] = P.t[tid] || {})[c] = P.t[tid][c] || {});
   const peek = (tid, c) => (P.t[tid] && P.t[tid][c]) || {};
 
@@ -769,9 +769,9 @@
       <p class="lead" style="margin:0">${done} of ${total} sections filled · ${badges.length} golden ${badges.length === 1 ? 'shell' : 'shells'}. Tap a shell to dive back in.</p>
       <div class="shgrid">${cells}</div>
       ${badges.length ? `<div class="bdgs">${badges.map(T => `<div class="bdg">${shellSVG(T, 44)}<div><strong>${esc(T.badge)}</strong><span>${esc(T.name)}, all ${poolOf(T, 'World').length}</span></div></div>`).join('')}</div>` : '<p class="fine">No badges yet. Fill all six sections of a shell, then pass its world test with a perfect run.</p>'}
+      <h2 class="sh2">Account</h2><div id="acctBox"></div><div id="friendsBox"></div>
       <h2 class="sh2">Settings</h2>${settingsHTML()}
-      <h2 class="sh2">Your progress</h2><div class="setc">
-      <div class="setr"><div><b>Friends and sign-in</b><p>Sign in with Google to keep progress on every device and add friends by username. Coming soon. For now your progress lives on this device.</p></div><button class="btn" disabled>Coming soon</button></div>
+      <h2 class="sh2">This device</h2><div class="setc">
       <div class="setr"><div><b>Progress code</b><p>Copy a code to move your progress to another device, or paste one to restore it.</p></div><div class="setb"><button class="btn" id="stExp">Copy my code</button><button class="btn" id="stImp">Restore from code</button></div></div>
       <div class="setr"><div><b style="color:#ff8a8a">Reset progress</b><p>Clears every shell on this device.</p></div><button class="btn" id="stRst">Reset</button></div><p id="stMsg" class="setmsg" role="status"></p></div>
       <p class="fine"><a href="#facts">Fun facts about the data</a> · Turtlas is free for everyone, with no paywall for learning.</p>`);
@@ -779,7 +779,8 @@
     const msg = t => { $('#stMsg', w).textContent = t; };
     $('#stExp', w).addEventListener('click', () => { const code = 'TLB1:' + btoa(unescape(encodeURIComponent(localStorage.getItem('tlb1') || '{}'))); (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(() => msg('Code copied. Paste it into Restore on the other device.'), () => msg(code)); });
     $('#stImp', w).addEventListener('click', () => { const c = prompt('Paste your progress code'); if (!c) return; try { const j = decodeURIComponent(escape(atob(c.trim().replace(/^TLB1:/, '')))); const o = JSON.parse(j); if (!o || typeof o !== 'object' || !o.t) throw 0; localStorage.setItem('tlb1', j); msg('Restored. Reloading…'); setTimeout(() => location.reload(), 500); } catch (e) { msg('That code did not work. Check you copied all of it.'); } });
-    let armed = false; $('#stRst', w).addEventListener('click', e => { if (!armed) { armed = true; e.target.textContent = 'Tap again to confirm'; return; } try { localStorage.removeItem('tlb1'); } catch (er) {} msg('Progress cleared. Reloading…'); setTimeout(() => location.reload(), 500); });
+    let armed = false; $('#stRst', w).addEventListener('click', async e => { const signed = window.ACCT && ACCT.signedIn && ACCT.signedIn(); if (!armed) { armed = true; e.target.textContent = 'Tap again to confirm'; if (signed) msg('You are signed in, so this also clears your saved progress in your account.'); return; } e.target.disabled = true; if (signed) { try { await ACCT.wipeCloud(); } catch (er) {} } try { localStorage.removeItem('tlb1'); } catch (er) {} msg('Progress cleared. Reloading…'); setTimeout(() => location.reload(), 500); });
+    return window.ACCT && ACCT.mountYou ? ACCT.mountYou(w) : undefined;
   }
 
   /* ---------- hidden preview switch: turtlas.com/beta/#dev (not linked anywhere) ---------- */
@@ -808,6 +809,7 @@
     [/^dev$/, ready(a => pageDev(a)), 'you'],
     [new RegExp('^t-(' + LIVEIDS + ')$'), ready((a, id) => pageDive(a, id)), 'home'],
     [/^t-[a-z]+$/, ready(() => go('#home')), 'home'],
+    [/^add-([a-z0-9_]{3,20})$/, ready((a, n) => window.ACCT ? ACCT.pageAdd(a, n) : go('#home')), 'you'],
     [new RegExp('^cal-(' + LIVEIDS + ')$'), ready((a, id) => pageCal(a, id)), 'home'],
     [new RegExp('^([qrp]-(?:' + LIVEIDS + ')-[a-z-]+)$'), ready((a, spec) => {
       const m = spec.match(/^([qrp])-([a-z]+)-([a-z-]+)$/), k = m[1], tid = m[2], cont = unslug(m[3]), T = TOP[tid];
@@ -823,5 +825,7 @@
     }), 'home']
   ];
   const E = f => (...a) => { if (!INC.length) buildLookups(); return f(...a); };
-  window.BETA = {routes, cta: E(cta), resumeHTML: E(resumeHTML), pathHTML: E(pathHTML), stepsHTML: E(stepsHTML), howHTML, shellsHTML: E(shellsHTML), bindShells, P: () => P, S: () => S, TOP, judge, poolOf, ent};
+  const statsNow = () => ({golden: LIVE.filter(isGold).length, sections: LIVE.reduce((x, T) => x + nDone(T), 0), total: LIVE.reduce((x, T) => x + activeConts(T).length, 0)});
+  const setPNow = np => { P = np; P.t = P.t || {}; P.gold = P.gold || {}; try { localStorage.setItem('tlb1', JSON.stringify(P)); } catch (e) {} };
+  window.BETA = {getP: () => P, setP: setPNow, stats: E(statsNow), routes, cta: E(cta), resumeHTML: E(resumeHTML), pathHTML: E(pathHTML), stepsHTML: E(stepsHTML), howHTML, shellsHTML: E(shellsHTML), bindShells, P: () => P, S: () => S, TOP, judge, poolOf, ent};
 })();
