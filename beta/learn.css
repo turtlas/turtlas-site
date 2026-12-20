@@ -338,7 +338,7 @@ html.ocean .dv-body::before{content:'';position:absolute;z-index:-1;top:-10px;bo
 .sh2{font-size:22px;margin:30px 0 12px}
 /* desktop: guidance on the left, the dive on the right */
 @media(min-width:900px){
-  .wrap.dive{display:grid;grid-template-columns:330px minmax(0,540px);gap:0 64px;justify-content:center;align-items:start;padding-top:30px}
+  .dv-main{display:grid;grid-template-columns:330px minmax(0,540px);gap:0 64px;justify-content:center;align-items:start;padding-top:30px}
   .dv-intro{grid-column:1;grid-row:1;position:sticky;top:28px}
   .dv-body{grid-column:2;grid-row:1}
   .dv-hud{grid-column:2;grid-row:1;align-self:start;top:12px}
@@ -425,7 +425,5 @@ form.ac-add .ac-un{flex:1}
 form.ac-add .btn{flex:none}
 
 /* animated header map on the Dive page */
-.dv-hero{margin:0 0 14px}
-.dv-hero .banner{margin:0 0 12px}
-.dv-map{height:230px;min-height:0;border-radius:18px}
-@media(min-width:900px){.dv-map{height:250px}}
+.dv-hero{padding-bottom:26px}
+.dv-main{padding-top:6px}

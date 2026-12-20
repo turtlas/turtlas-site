@@ -645,12 +645,18 @@
       ? ['Welcome', 'Start your dive', `${LIVE.length} short dives, from easy to expert. Begin with Countries. Everything is open and free.`]
       : nt ? [`Step ${stepNo(nt)} of ${LIVE.length}`, 'Keep diving', `${gcount} of ${LIVE.length} shells golden. Next up: ${nt.name}.`]
         : ['Every dive complete', 'All shells golden ★', 'Retake any dive to stay sharp, or look things up in the Atlas.'];
-    const w = show(`<div class="dv-hud" id="dvHud" aria-hidden="true"><span>0 m · ${ZONES[0][0]}</span></div>
-      <header class="dv-intro"><div class="dv-hero"><div class="banner">World’s best digital atlas</div><div class="hero-map dv-map" id="dvMap" role="img" aria-label="Animated map showing a country and its neighbours"><div class="hero-cap" id="dvCap"> </div></div></div><div class="eyebrow">${head[0]}</div><h1>${head[1]}</h1><p>${head[2]}</p>${stepBar()}
+    const w = show(`<section class="hero dv-hero">
+        <div><div class="mascot">${NB.MASCOT || ''}</div><div class="banner">World’s best digital atlas</div><h1>Learn the world, <em>visually</em>.</h1>
+          <p class="lead">Outlines, borders, capitals and more. Each one is a short game you can play in minutes, with progress that tells you what to practise next.</p>
+          <div class="cta"><a class="btn primary" href="#dvMain" id="dvGo">Choose a topic ↓</a><a class="btn" href="#atlas">Browse the atlas</a></div></div>
+        <div class="hero-map" id="dvMap" role="img" aria-label="Animated map showing a country and its neighbours"><div class="hero-cap" id="dvCap"> </div></div></section>
+      <div class="dv-main" id="dvMain"><div class="dv-hud" id="dvHud" aria-hidden="true"><span>0 m · ${ZONES[0][0]}</span></div>
+      <header class="dv-intro"><div class="eyebrow">${head[0]}</div><h1>${head[1]}</h1><p>${head[2]}</p>${stepBar()}
         ${act ? pillHTML(act, 'dv-pdesk') : '<a class="dv-pill dv-pdesk" href="#atlas"><span class="dv-play" aria-hidden="true">🗺</span><span class="dv-pt"><b>Open the Atlas</b></span><span aria-hidden="true">→</span></a>'}
         <a class="dv-atlas" href="#atlas">🗺️ <span>Prefer to look things up first? <u>Open the Atlas</u></span></a></header>
       <div class="dv-body" id="dvBody"><svg class="dv-path" id="dvPath" aria-hidden="true"></svg>${zonesHTML(nt, first)}</div>
-      ${act ? pillHTML(act, '') : ''}`, 'dive');
+      ${act ? pillHTML(act, '') : ''}</div>`, 'dive');
+    const go = $('#dvGo', w); if (go) go.addEventListener('click', e => { e.preventDefault(); $('#dvMain', w).scrollIntoView({behavior: 'smooth'}); });
 
     /* the animated header: a country zooms in and its neighbours light up one by one */
     const hmTimers = []; let hmv = null;
@@ -659,7 +665,7 @@
       const AVOID = new Set(['Israel', 'Palestine', 'India', 'Pakistan', 'China', 'Morocco', 'Serbia', 'Kosovo', 'Cyprus', 'Ukraine', 'Russia', 'Georgia', 'Armenia', 'Azerbaijan', 'Moldova', 'Somalia', 'Sudan', 'South Sudan', 'Venezuela', 'Guyana', 'Belize', 'Guatemala', 'Western Sahara']);
       const demo = NB.pool.filter(e => e.neighbours.size >= 3 && e.neighbours.size <= 7 && !AVOID.has(e.name) && ![...e.neighbours].some(n => n === 'Israel' || n === 'Palestine'));
       if (!demo.length) { mapEl.remove(); return; }
-      hmv = new NB.MapView(mapEl, {pad: {t: 36, b: 40, x: 26}});
+      hmv = new NB.MapView(mapEl, {pad: {t: 40, b: 46, x: 30}});
       const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
       function cycle() {
         if (!hmv) return;
@@ -695,7 +701,7 @@
     /* depth readout follows the scroll */
     const hud = $('#dvHud span', w), zones = $$('.dv-zone', w); let tick = false, lastZ = -1;
     const hudBox = $('#dvHud', w);
-    const upd = () => { tick = false; const top = app.getBoundingClientRect().top; hudBox.classList.toggle('on', app.scrollTop > 120 && !$$('.dv-zh', w).some(z => { const t = z.getBoundingClientRect().top - top; return t > -28 && t < 62; })); const mid = app.getBoundingClientRect().top + app.clientHeight * .4; let z = zones[0]; zones.forEach(el => { if (el.getBoundingClientRect().top <= mid) z = el; }); const k = +z.dataset.z; if (k !== lastZ) { lastZ = k; hud.textContent = `${z.dataset.d} · ${z.dataset.n}`; } };
+    const upd = () => { tick = false; const top = app.getBoundingClientRect().top; hudBox.classList.toggle('on', $('#dvMain', w).getBoundingClientRect().top - top < -80 && !$$('.dv-zh', w).some(z => { const t = z.getBoundingClientRect().top - top; return t > -28 && t < 62; })); const mid = app.getBoundingClientRect().top + app.clientHeight * .4; let z = zones[0]; zones.forEach(el => { if (el.getBoundingClientRect().top <= mid) z = el; }); const k = +z.dataset.z; if (k !== lastZ) { lastZ = k; hud.textContent = `${z.dataset.d} · ${z.dataset.n}`; } };
     const onScroll = () => { if (!tick) { tick = true; requestAnimationFrame(upd); } };
     app.addEventListener('scroll', onScroll, {passive: true}); upd();
 
@@ -703,7 +709,7 @@
     $$('.dv-n', w).forEach(n => n.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); openSheet(n.dataset.tid, n); }));
 
     /* a returning diver lands on their next stop; a new one starts at the surface */
-    const want = openTid || (!first && nt ? nt.id : null);
+    const want = openTid || null;
     const tn = want && $(`.dv-n[data-tid="${want}"]`, w);
     if (tn) { tn.scrollIntoView({block: 'center'}); upd(); }
     const hs = history.state && history.state.sheet;
