@@ -427,3 +427,16 @@ form.ac-add .btn{flex:none}
 /* animated header map on the Dive page */
 .dv-hero{padding-bottom:26px}
 .dv-main{padding-top:6px}
+
+/* learn-first mode */
+.mcg{display:grid;gap:10px;margin:4px 0 2px}
+.mc{min-height:54px;border-radius:14px;border:1.5px solid #2c3a78;background:#0b1030;color:var(--ink);font:700 16.5px var(--sans);padding:10px 14px;text-align:center;cursor:pointer}
+.mc:hover:not(:disabled){border-color:#3dffa0}
+.mc.ok{background:#12452e;border-color:#3dffa0;color:#d8ffe9}
+.mc.no{background:#4a1d26;border-color:#ff8a8a;color:#ffd6d6}
+.mc:disabled{cursor:default}
+.meet{text-align:center;margin:14px 0 14px}
+.meet b{display:block;font:800 clamp(26px,7vw,34px)/1.15 var(--sans)}
+.meet small{display:block;margin-top:6px;color:var(--mute);font-size:14px;line-height:1.5}
+.lrn .btn.big{width:100%}
+@media(min-width:760px){.mcg{grid-template-columns:1fr 1fr}}

@@ -1,4 +1,4 @@
-/* Turtlas beta: a guided path. Test, practise the misses, retake until perfect, fill the shell. */
+/* Turtlas: the dive. Test, practise the misses, retake until perfect, fill the shell. */
 (function () {
   'use strict';
   const D = document, $ = (s, r) => (r || D).querySelector(s), $$ = (s, r) => [...(r || D).querySelectorAll(s)];
@@ -440,12 +440,12 @@
   }
   function curItem() { return S.queue[S.i]; }
   function drawItem() {
-    if (S.i >= S.queue.length) return endRound();
+    if (S.i >= S.queue.length) return S.learn ? learnAfterCheck() : endRound();
     const T = S.T, n = curItem(), e = ent(n);
     S.locked = false; S.hint = 0; S.sel = null;
-    $('#qph').textContent = S.phase === 'test' ? 'Test' : 'Practice, round ' + S.round;
+    $('#qph').textContent = S.phase === 'learn' ? (S.retried ? 'Once more' : `Group ${S.gi + 1} of ${S.groups.length}`) : S.phase === 'test' ? 'Test' : 'Practice, round ' + S.round;
     $('#qn').textContent = `${S.i + 1} of ${S.queue.length}`;
-    $('#qbar').style.width = (S.i / S.queue.length * 100) + '%';
+    $('#qbar').style.width = (S.learn ? (S.gi + S.i / S.queue.length * .5 + .5) / S.groups.length : S.i / S.queue.length) * 100 + '%';
     $('#qask').textContent = T.ask;
     $('#fb').innerHTML = '';
     const stage = $('#stage'), needMap = T.how === 'click' || T.show === 'map';
@@ -463,7 +463,11 @@
       if (T.how === 'click') bindClicks();
     }
     const inp = $('#qin'), tools = $('#qtools'); let t = '';
-    if (T.how === 'click') {
+    if (S.learn && T.how !== 'click') {
+      const opts = mcOptions(n);
+      inp.innerHTML = `<div class="mcg" role="group" aria-label="Choose the answer">${opts.map(o => `<button type="button" class="mc" data-n="${esc(o)}">${esc(answerText(T, o))}</button>`).join('')}</div>`;
+      $$('.mc', inp).forEach(b => b.onclick = () => { if (S.locked) return; const ok = b.dataset.n === n; b.classList.add(ok ? 'ok' : 'no'); if (!ok) $$('.mc', inp).forEach(x => { if (x.dataset.n === n) x.classList.add('ok'); }); $$('.mc', inp).forEach(x => x.disabled = true); resolve(ok, answerText(T, b.dataset.n)); });
+    } else if (T.how === 'click') {
       inp.innerHTML = `<p class="pickline" id="pick">Tap a country on the map</p><button class="btn primary" id="qok" style="width:100%" disabled>Confirm</button>`;
       $('#qok').onclick = () => { if (S.sel && !S.locked) resolve(S.sel === n, label(S.sel)); };
     } else {
@@ -472,7 +476,7 @@
       setTimeout(() => { const i = $('#qi'); if (i && matchMedia('(pointer:fine)').matches) i.focus(); }, 30);
     }
     t += S.phase === 'practice' ? '<button id="qhint">Hint</button>' : '';
-    t += '<button id="qskip">I do not know</button>';
+    t += S.learn ? '<button id="qskip">Show me the answer</button>' : '<button id="qskip">I do not know</button>';
     t += S.phase === 'test' ? '<button id="qstop">Stop and practise</button>' : '';
     tools.innerHTML = t;
     const hb = $('#qhint'); if (hb) hb.onclick = hint;
@@ -531,6 +535,7 @@
       persistPractice();
       const b = $('#qnext'); b.onclick = () => { S.i++; drawItem(); }; b.focus();
     }
+    $$('.mc').forEach(x => { x.disabled = true; if (x.dataset.n === n && !x.classList.contains('no')) x.classList.add('ok'); });
     const i = $('#qi'); if (i) i.disabled = true;
     const ok2 = $('#qok'); if (ok2) ok2.disabled = true;
   }
@@ -592,11 +597,85 @@
     S = null;
   }
 
+
+  /* =====================================================================
+     LEARN FIRST: groups of five. Meet them, answer four-choice questions on just those five,
+     then the next five. Only then the typed test. "Show me the answer" is a lesson, not a fail.
+     ===================================================================== */
+  const areaOf = n => { try { return d3.geoArea(geomOf(n)); } catch (e) { return 0; } };
+  function makeGroups(items) {
+    const sorted = items.slice().sort((a, b) => areaOf(b) - areaOf(a)), g = [];
+    for (let i = 0; i < sorted.length; i += 5) g.push(sorted.slice(i, i + 5));
+    if (g.length > 1 && g[g.length - 1].length < 3) { const l = g.pop(); g[g.length - 1].push(...l); }
+    return g;
+  }
+  function startLearn(tid, cont) {
+    const T = TOP[tid], items = poolOf(T, cont), st = cs(tid, cont), groups = makeGroups(items);
+    const gi = st.lg && st.lg < groups.length ? st.lg : 0;
+    if (!P.intro) P.intro = 1;
+    S = {learn: true, tid, T, cont, items, groups, gi, mi: 0, phase: 'learn', queue: [], i: 0, miss: [], ok: 0, round: 1, hint: 0, locked: false, sel: null, map: null, total: items.length, retried: false};
+    P.last = {tid, cont}; save();
+  }
+  function mcOptions(n) {
+    const T = S.T, key = x => answerText(T, x), pool = poolOf(T, S.cont).filter(x => x !== n && key(x) !== key(n));
+    const near = shuf([...(ent(n).neighbours || [])].filter(x => pool.includes(x))), rest = shuf(pool.filter(x => !near.includes(x)));
+    const out = [n]; for (const x of near.concat(rest)) { if (out.length >= 4) break; if (!out.some(o => key(o) === key(x))) out.push(x); }
+    return shuf(out);
+  }
+  function meetStage(n) {
+    const T = S.T, e = ent(n), needMap = T.show === 'map' || T.how === 'click';
+    let html = '';
+    if (T.show === 'flag') html = `<div class="flagquiz" role="img" aria-label="A flag"><div class="flagbig">${e.meta.fl}</div></div>`;
+    else if (T.show === 'outline') html = `<div class="outbox">${outlineSVG(n)}</div>`;
+    else if (T.show === 'name') html = `<div class="nameprompt"><span class="fl">${e.meta.fl}</span><span>${esc(label(n))}</span></div>`;
+    if (needMap) html += '<div class="qmap big" id="mapbox" style="width:100%"></div>';
+    return {html, needMap};
+  }
+  function pageMeet() {
+    const T = S.T, g = S.groups[S.gi], n = g[S.mi], e = ent(n), last = S.mi === g.length - 1;
+    show(`<div class="qwrap lrn">
+      <div class="qhead"><a class="crumb" href="#t-${S.tid}">← ${esc(T.name)}</a><span class="pill"><b>${esc(S.cont)}</b></span><span class="pill">Group ${S.gi + 1} of ${S.groups.length}</span><span class="eyebrow">Meet ${S.mi + 1} of ${g.length}</span></div>
+      <div class="bar"><i style="width:${(S.gi + S.mi / g.length * .5) / S.groups.length * 100}%"></i></div>
+      <div class="q">${T.id === 'capitals' ? 'Meet the capital' : T.show === 'flag' ? 'Meet this flag' : 'Meet this country'}</div>
+      <div class="qstage" id="mstage"></div><div id="mans"></div>
+      <div class="qtools"><button id="lskip">Skip to the test</button></div></div>`);
+    const st = meetStage(n); $('#mstage').innerHTML = st.html;
+    if (st.needMap) {
+      if (!S.map) S.map = buildMap(S.cont, {names: S.items, click: false});
+      $('#mapbox').appendChild(S.map.node); S.map.node.classList.remove('clk');
+      $$('.ld.tg,.ld.sel,.ld.bad,.dt.tg,.dt.sel,.dt.bad', S.map.node).forEach(x => x.setAttribute('class', x.getAttribute('class').replace(/ ?(tg|sel|bad)\b/g, '')));
+      mark(n, 'tg');
+    }
+    const nb = [...(e.neighbours || [])].map(label), bord = T.pool === 'inc' && T.id !== 'flags' && T.id !== 'outlines' && T.id !== 'capitals' ? (nb.length ? `Borders ${nb.slice(0, 6).map(esc).join(', ')}${nb.length > 6 ? ' and ' + (nb.length - 6) + ' more' : ''}` : 'An island, no land borders') : '';
+    $('#mans').innerHTML = `<div class="meet"><b>${T.ans === 'cap' ? esc(answerText(T, n)) : esc(label(n))}</b><small>${T.ans === 'cap' ? `Capital of ${esc(label(n))}` : T.show === 'flag' ? 'Flag of ' + esc(label(n)) : ''}${bord ? (T.show === 'flag' || T.ans === 'cap' ? ' · ' : '') + bord : ''}</small></div>
+      <button class="btn primary big" id="lnx">${last ? `Quiz these ${g.length}` : 'Next'}<small>${last ? 'Four choices each' : `${g.length - S.mi - 1} more to meet`}</small></button>`;
+    $('#lnx').onclick = () => { if (!last) { S.mi++; pageMeet(); } else { S.queue = shuf(g); S.i = 0; S.miss = []; S.retried = false; pageQuiz(); } };
+    $('#lskip').onclick = () => { cs(S.tid, S.cont).sk = 1; save(); location.hash = '#r-' + S.tid + '-' + slug(S.cont); };
+    const b = $('#lnx'); b && b.focus({preventScroll: true});
+  }
+  function learnAfterCheck() {
+    const miss = [...new Set(S.miss)];
+    if (miss.length && !S.retried) { S.retried = true; S.queue = shuf(miss); S.miss = []; S.i = 0; return drawItem(); }
+    const st = cs(S.tid, S.cont), done = S.gi + 1, G = S.groups.length, T = S.T, learned = S.groups.slice(0, done).reduce((a, x) => a + x.length, 0);
+    st.lg = Math.max(st.lg || 0, done); save();
+    if (done < G) {
+      show(`<div class="res"><div class="eyebrow">${esc(T.name)} · ${esc(S.cont)}</div><h1>${learned} of ${S.items.length} learned</h1><p class="lead">Nice. Next up, ${S.groups[done].length} more.</p>
+        <div class="bar" style="margin:6px auto 18px;max-width:280px"><i style="width:${learned / S.items.length * 100}%"></i></div>
+        <button class="btn primary big" id="lgn">Next ${S.groups[done].length}<small>Group ${done + 1} of ${G}</small></button><a class="btn" href="#t-${S.tid}">Take a break</a></div>`);
+      $('#lgn').onclick = () => { S.gi = done; S.mi = 0; S.map = S.map; S.retried = false; pageMeet(); };
+    } else {
+      show(`<div class="res"><div class="eyebrow">${esc(T.name)} · ${esc(S.cont)}</div><h1>You have met all ${S.items.length}</h1><p class="lead">Now the real test. You type each answer from memory. Anything you miss goes to practice, with free hints.</p>
+        <a class="btn primary big" href="#r-${S.tid}-${slug(S.cont)}">Take the test<small>${S.items.length} ${esc(T.noun)}</small></a><a class="btn" href="#l-${S.tid}-${slug(S.cont)}" id="lrev">Review them again</a></div>`);
+      const r = $('#lrev'); r.onclick = e => { e.preventDefault(); const st2 = cs(S.tid, S.cont); st2.lg = 0; save(); startLearn(S.tid, S.cont); pageMeet(); };
+    }
+  }
+
   /* =====================================================================
      THE DIVE: the journey is the home screen (concept B)
      Dive (home) / Atlas / You. Topics open in a bottom sheet. Tests hide the chrome.
      ===================================================================== */
-  function testHref(tid, c) { return (P.intro ? '#r-' : '#q-') + tid + '-' + slug(c); }
+  const needsLearn = (tid, c) => { const s = peek(tid, c); return c !== 'World' && !s.done && !s.tests && !(s.left && s.left.length) && !s.lg && !s.sk; };
+  function testHref(tid, c) { return (needsLearn(tid, c) ? '#l-' : P.intro ? '#r-' : '#q-') + tid + '-' + slug(c); }
   const isFirst = () => !Object.keys(P.t).length && !Object.keys(P.gold).length;
 
   /* the one best thing to do next */
@@ -782,7 +861,7 @@
   window.addEventListener('popstate', e => { if (SH && !(e.state && e.state.sheet)) closeSheet(true); });
 
   /* ---------- tests hide the menus ---------- */
-  const syncFocus = () => D.body.classList.toggle('focus', /^#[qrp]-/.test(location.hash));
+  const syncFocus = () => D.body.classList.toggle('focus', /^#[lqrp]-/.test(location.hash));
   window.addEventListener('hashchange', syncFocus); syncFocus();
 
   /* ---------- You: shells, settings, progress ---------- */
@@ -804,17 +883,17 @@
       <h2 class="sh2">Settings</h2>${settingsHTML()}
       <h2 class="sh2">This device</h2><div class="setc">
       <div class="setr"><div><b>Progress code</b><p>Copy a code to move your progress to another device, or paste one to restore it.</p></div><div class="setb"><button class="btn" id="stExp">Copy my code</button><button class="btn" id="stImp">Restore from code</button></div></div>
-      <div class="setr"><div><b style="color:#ff8a8a">Reset progress</b><p>Clears every shell on this device.</p></div><button class="btn" id="stRst">Reset</button></div><p id="stMsg" class="setmsg" role="status"></p></div>
+      <p id="stMsg" class="setmsg" role="status"></p></div>
       <p class="fine"><a href="#facts">Fun facts about the data</a> · Turtlas is free for everyone, with no paywall for learning.</p>`);
     $$('.seg button', w).forEach(b => b.addEventListener('click', () => { const S3 = getSet(); S3[b.dataset.k] = b.dataset.v === 'true' ? true : b.dataset.v === 'false' ? false : b.dataset.v; try { localStorage.setItem(SETK, JSON.stringify(S3)); } catch (e) {} applySet(); const st = app.scrollTop; pageYou(app); app.scrollTop = st; }));
     const msg = t => { $('#stMsg', w).textContent = t; };
     $('#stExp', w).addEventListener('click', () => { const code = 'TLB1:' + btoa(unescape(encodeURIComponent(localStorage.getItem('tlb1') || '{}'))); (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(() => msg('Code copied. Paste it into Restore on the other device.'), () => msg(code)); });
     $('#stImp', w).addEventListener('click', () => { const c = prompt('Paste your progress code'); if (!c) return; try { const j = decodeURIComponent(escape(atob(c.trim().replace(/^TLB1:/, '')))); const o = JSON.parse(j); if (!o || typeof o !== 'object' || !o.t) throw 0; localStorage.setItem('tlb1', j); msg('Restored. Reloading…'); setTimeout(() => location.reload(), 500); } catch (e) { msg('That code did not work. Check you copied all of it.'); } });
-    let armed = false; $('#stRst', w).addEventListener('click', async e => { const signed = window.ACCT && ACCT.signedIn && ACCT.signedIn(); if (!armed) { armed = true; e.target.textContent = 'Tap again to confirm'; if (signed) msg('You are signed in, so this also clears your saved progress in your account.'); return; } e.target.disabled = true; if (signed) { try { await ACCT.wipeCloud(); } catch (er) {} } try { localStorage.removeItem('tlb1'); } catch (er) {} msg('Progress cleared. Reloading…'); setTimeout(() => location.reload(), 500); });
+
     return window.ACCT && ACCT.mountYou ? ACCT.mountYou(w) : undefined;
   }
 
-  /* ---------- hidden preview switch: turtlas.com/beta/#dev (not linked anywhere) ---------- */
+  /* ---------- hidden preview switch: #dev (not linked anywhere) ---------- */
   function pageDev(a) {
     app = a; document.title = 'Beta preview switch';
     const w = show(`<a class="crumb" href="#home">← Home</a><div class="page-h" style="margin-top:6px"><div><div class="eyebrow">Beta only</div><h1>Preview switch</h1></div></div>
@@ -842,11 +921,12 @@
     [/^t-[a-z]+$/, ready(() => go('#home')), 'home'],
     [/^add-([a-z0-9_]{3,20})$/, ready((a, n) => window.ACCT ? ACCT.pageAdd(a, n) : go('#home')), 'you'],
     [new RegExp('^cal-(' + LIVEIDS + ')$'), ready((a, id) => pageCal(a, id)), 'home'],
-    [new RegExp('^([qrp]-(?:' + LIVEIDS + ')-[a-z-]+)$'), ready((a, spec) => {
-      const m = spec.match(/^([qrp])-([a-z]+)-([a-z-]+)$/), k = m[1], tid = m[2], cont = unslug(m[3]), T = TOP[tid];
+    [new RegExp('^([lqrp]-(?:' + LIVEIDS + ')-[a-z-]+)$'), ready((a, spec) => {
+      const m = spec.match(/^([lqrp])-([a-z]+)-([a-z-]+)$/), k = m[1], tid = m[2], cont = unslug(m[3]), T = TOP[tid];
       if (!T || !cont) return go('#home');
       if (k === 'q') { pageIntro(a, tid, cont); return; }
       app = a;
+      if (k === 'l') { if (cont === 'World' || !poolOf(T, cont).length) return go('#t-' + tid); startLearn(tid, cont); pageMeet(); return () => { S = null; }; }
       if (cont === 'World' && !allDone(T)) return go('#t-' + tid);
       if (!poolOf(T, cont).length) return go('#t-' + tid);
       if (k === 'p' && !(peek(tid, cont).left || []).length) return go('#r-' + tid + '-' + slug(cont));

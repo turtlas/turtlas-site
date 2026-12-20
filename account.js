@@ -41,10 +41,10 @@
   function mergeCont(x, y) {
     x = x || {}; y = y || {};
     const dx = x.done || 0, dy = y.done || 0;
-    if (dx || dy) { const base = dx >= dy ? x : y; return Object.assign({}, base, {done: Math.max(dx, dy), left: [], round: 1, tests: Math.max(x.tests || 0, y.tests || 0)}); }
+    if (dx || dy) { const base = dx >= dy ? x : y; return Object.assign({}, base, {done: Math.max(dx, dy), left: [], round: 1, tests: Math.max(x.tests || 0, y.tests || 0), lg: Math.max(x.lg || 0, y.lg || 0)}); }
     const lx = (x.left || []).length, ly = (y.left || []).length;
     const pick = lx && ly ? (lx <= ly ? x : y) : lx ? x : ly ? y : ((x.tests || 0) >= (y.tests || 0) ? x : y);
-    return Object.assign({}, pick, {tests: Math.max(x.tests || 0, y.tests || 0)});
+    return Object.assign({}, pick, {tests: Math.max(x.tests || 0, y.tests || 0), lg: Math.max(x.lg || 0, y.lg || 0)});
   }
   function mergeP(a, b) {
     a = a || {}; b = b || {};
@@ -316,18 +316,29 @@
     let cards = null, loadingF = false, fmsg = '';
     const total = () => B().stats();
     async function getCards() { if (loadingF || !user || !profile) return; loadingF = true; try { cards = await friendCards(); } catch (e) { cards = []; fmsg = 'Could not load friends. Try again later.'; } loadingF = false; drawF(); }
+    function bindReset() {
+      const r = $('#acRst', box); if (!r) return; let armed = false;
+      r.onclick = async () => {
+        if (!armed) { armed = true; r.textContent = 'Tap again to erase everything'; return; }
+        r.disabled = true; r.textContent = 'Clearing…';
+        if (user) { try { await wipeCloud(); } catch (e) {} }
+        try { localStorage.removeItem('tlb1'); } catch (e) {}
+        location.hash = '#home'; setTimeout(() => location.reload(), 150);
+      };
+    }
     function drawA() {
       if (!authReady && flagged()) { box.innerHTML = '<div class="ac-card"><div class="ac-ld">Checking your account…</div></div>'; return; }
       if (!user) {
-        box.innerHTML = `<div class="ac-card"><div class="ac-ctop"><span class="ac-ic sm">🐢</span><div><b>Save your shells and add friends</b><p>Sign in to keep your progress on every device. Free, no ads, no paywall.</p></div></div><div class="ac-row"><button class="btn primary" id="acIn">Sign in or create account</button></div></div>`;
-        $('#acIn', box).onclick = () => openSignIn('in'); return;
+        box.innerHTML = `<div class="ac-card"><div class="ac-ctop"><span class="ac-ic sm">🐢</span><div><b>Save your shells and add friends</b><p>Sign in to keep your progress on every device. Free, no ads, no paywall.</p></div></div><div class="ac-row"><button class="btn primary" id="acIn">Sign in or create account</button></div><details class="ac-del"><summary>Reset my progress</summary><p>Clears every shell on this device. Your account and friends stay.</p><button class="btn" id="acRst">Reset my progress</button></details></div>`;
+        $('#acIn', box).onclick = () => openSignIn('in'); bindReset(); return;
       }
       const nm = (profile && profile.displayName) || user.displayName || (user.email || '').split('@')[0];
       const sync = S.busy ? 'Syncing…' : S.err ? S.err : S.at ? '✓ Synced ' + ago(S.at) : '✓ Signed in';
       box.innerHTML = `<div class="ac-card"><div class="ac-ctop">${avatar(nm)}<div><b>${esc(nm)}</b><p>${profile ? '@' + esc(profile.username) + ' · ' : ''}${esc(user.email || '')}</p></div></div>
         ${!user.emailVerified ? '<div class="ac-note">Verify your email to choose a username and add friends. <button class="lnk" id="acV">I verified it</button> · <button class="lnk" id="acR">Resend</button></div>' : (!profile && pLoaded) ? '<div class="ac-note">Choose a username so friends can find you. <button class="lnk" id="acN">Choose now</button></div>' : ''}
         <div class="ac-row"><span class="ac-sync" role="status">${esc(sync)}</span><button class="lnk" id="acSy">Sync now</button><button class="btn" id="acOut">Sign out</button></div>
-        <details class="ac-del"><summary>Delete my account</summary><p>This permanently deletes your account, username, friends and saved progress from our servers. Progress on this device is cleared too.</p><button class="btn" id="acDel">Delete everything</button></details></div>`;
+        <details class="ac-del"><summary>Reset my progress</summary><p>Clears every shell on this device and the progress saved in your account. Your account and friends stay.</p><button class="btn" id="acRst">Reset my progress</button></details><details class="ac-del"><summary>Delete my account</summary><p>This permanently deletes your account, username, friends and saved progress from our servers. Progress on this device is cleared too.</p><button class="btn" id="acDel">Delete everything</button></details></div>`;
+      bindReset();
       const v = $('#acV', box); if (v) v.onclick = async () => { try { if (await recheck()) { openNameSheet(); } else v.textContent = 'Not yet. Tap the link first'; } catch (e) {} };
       const r = $('#acR', box); if (r) r.onclick = async () => { try { await resend(); r.textContent = 'Sent'; } catch (e) { r.textContent = 'Try later'; } };
       const n = $('#acN', box); if (n) n.onclick = () => { dismissedName = false; openNameSheet(); };
