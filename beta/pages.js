@@ -208,7 +208,7 @@
       count.textContent = list.length + ' ' + plural(list.length, 'country', 'countries');
     }
     const input = h('input', {type: 'search', placeholder: kind === 'capitals' ? 'Search a country or capital…' : 'Search a country…', 'aria-label': 'Search', oninput: e => { q = e.target.value; render(); }});
-    const cta = h('div', {class: 'card daily lcta'}, h('div', {}, h('div', {class: 'eyebrow'}, 'Ready to test yourself?'), h('h3', {}, 'Start learning'), h('p', {style: 'color:var(--mute)'}, 'Take a test, practise what you missed, fill your turtle shell.')), h('div', {class: 'row'}, h('a', {class: 'btn primary', href: BETA.cta().href}, BETA.cta().label)));
+    const cta = h('div', {class: 'card daily lcta'}, h('div', {}, h('div', {class: 'eyebrow'}, 'Ready to test yourself?'), h('h3', {}, 'Back to your dive'), h('p', {style: 'color:var(--mute)'}, 'Take a test, practise what you missed, fill your turtle shell.')), h('div', {class: 'row'}, h('a', {class: 'btn primary', href: '#home'}, 'Back to your dive →')));
     app.append(h('div', {class: 'wrap'}, atlasTabs(kind), h('div', {class: 'page-h'}, h('div', {}, h('div', {class: 'eyebrow'}, C.eyebrow), h('h1', {}, C.title)), count), h('p', {class: 'lead', style: 'margin:0 0 12px'}, C.lead),
       h('div', {class: 'filters'}, input, regionTags(region, r => { region = r; setRegion(r); render(); })), azBox,
       kind === 'outlines' ? h('div', {class: 'ol-grid'}, h('div', {class: 'olside'}, mapEl, cap), grid) : grid, cta));
@@ -277,7 +277,7 @@
     const input = h('input', {type: 'search', placeholder: 'Search a country, capital or language…', 'aria-label': 'Search countries, capitals or languages', oninput: e => { q = e.target.value; render(); }});
     app.append(h('div', {class: 'wrap'}, atlasTabs('atlas'),
       h('div', {class: 'page-h'}, h('div', {}, h('div', {class: 'eyebrow'}, 'Atlas'), h('h1', {}, 'Every country and its neighbours')), count),
-      h('p', {class: 'lead', style: 'margin:0 0 12px'}, 'Look up any country, flag, capital or shape here. Ready to test yourself? ', h('a', {href: BETA.cta().href, style: 'text-decoration:underline;font-weight:700'}, 'Start learning →'.replace(' ', '\u00a0'))),
+      h('p', {class: 'lead', style: 'margin:0 0 12px'}, 'Look up any country, flag, capital or shape here. Ready to test yourself? ', h('a', {href: '#home', style: 'text-decoration:underline;font-weight:700'}, 'Back\u00a0to\u00a0your\u00a0dive\u00a0→')),
       h('div', {class: 'filters'}, input, regionTags(region, r => { region = r; setRegion(r); render(); })), azBox,
       h('div', {class: 'legend'}, 'The dot shows how well you know a country:', [['b0', 'New'], ['b1', 'Learning'], ['b3', 'Getting there'], ['b5', 'Mastered']].map(([c, l]) => h('span', {}, h('i', {class: 'dot ' + c}), l))),
       grid));

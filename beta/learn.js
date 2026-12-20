@@ -207,10 +207,10 @@
     const l = P.last; if (!l || !TOP[l.tid]) return null;
     const T = TOP[l.tid], s = peek(l.tid, l.cont), nm = l.cont === 'World' ? 'World' : l.cont;
     if (s.left && s.left.length) return {T, text: `${T.name}, ${nm}`, sub: `Practising, ${s.left.length} left`, href: `#p-${T.id}-${slug(l.cont)}`};
-    if (!s.done) return {T, text: `${T.name}, ${nm}`, sub: 'Take the test', href: `#q-${T.id}-${slug(l.cont)}`};
+    if (!s.done) return {T, text: `${T.name}, ${nm}`, sub: 'Take the test', href: testHref(T.id, l.cont)};
     const next = activeConts(T).find(c => !contDone(T, c));
-    if (next) return {T, text: `${T.name}, ${next}`, sub: 'Next section', href: `#q-${T.id}-${slug(next)}`};
-    if (allDone(T) && !isGold(T)) return {T, text: `${T.name}, the world test`, sub: 'Go for gold', href: `#q-${T.id}-world`};
+    if (next) return {T, text: `${T.name}, ${next}`, sub: 'Next section', href: testHref(T.id, next)};
+    if (allDone(T) && !isGold(T)) return {T, text: `${T.name}, the world test`, sub: 'Go for gold', href: testHref(T.id, 'World')};
     return null;
   }
 
@@ -413,6 +413,7 @@
     if (cont !== 'World' && !poolOf(T, cont).length) return go('#t-' + tid);
     if (cont === 'World' && !allDone(T)) return go('#t-' + tid);
     document.title = T.name + ': ' + cont + ' · Turtlas';
+    if (!P.intro) { P.intro = 1; save(); }
     const st = peek(tid, cont), n = poolOf(T, cont).length, left = st.left && st.left.length;
     const how = T.how === 'click' ? 'Tap the country on the map, then press Confirm.' : T.ans === 'cap' ? 'Type the capital. Spelling must be exact.' : 'Type the name. Spelling must be exact.';
     show(`<a class="crumb" href="#t-${tid}">← ${esc(T.name)}</a>
@@ -586,9 +587,199 @@
       ? `<h1>Golden shell</h1><p class="lead">You earned the <b>${esc(T.badge)}</b> badge. Every one of ${poolOf(T, 'World').length} ${esc(T.noun)}, perfect.</p>`
       : `<h1>${esc(c)} is yours</h1><p class="lead">A perfect run. That section of the ${esc(T.name)} shell is filled.</p>`;
     const ntp = world ? LIVE.find(x => !isGold(x)) : null;
-    const nextBtn = world ? (ntp ? `<a class="btn primary big" href="#t-${ntp.id}">Next step: ${esc(ntp.name)}<small>Step ${stepNo(ntp)} of ${LIVE.length}</small></a>` : '') : nextC ? `<a class="btn primary big" href="#q-${S.tid}-${slug(nextC)}">Next: ${esc(nextC)}<small>${countTxt(T, nextC)}</small></a>` : `<a class="btn primary big" href="#q-${S.tid}-world">Take the world test<small>Go for the golden shell</small></a>`;
-    show(`<div class="res cele ${world ? 'goldcele' : ''}"><div class="tshell">${shellSVG(T, world ? 260 : 220, {pop: world ? null : c})}</div>${body}${nextBtn}<a class="btn" href="#t-${S.tid}">Back to the shell</a></div>`);
+    const nextBtn = world ? (ntp ? `<a class="btn primary big" href="#t-${ntp.id}">Next dive: ${esc(ntp.name)}<small>Step ${stepNo(ntp)} of ${LIVE.length}</small></a>` : `<a class="btn primary big" href="#home">Back to the dive<small>Every shell is golden</small></a>`) : nextC ? `<a class="btn primary big" href="${testHref(S.tid, nextC)}">Next: ${esc(nextC)}<small>${countTxt(T, nextC)}</small></a>` : `<a class="btn primary big" href="${testHref(S.tid, 'World')}">Take the world test<small>Go for the golden shell</small></a>`;
+    show(`<div class="res cele ${world ? 'goldcele' : ''}"><div class="tshell">${shellSVG(T, world ? 260 : 220, {pop: world ? null : c})}</div>${body}${nextBtn}<a class="btn" href="#t-${S.tid}">Back to ${esc(T.name)}</a></div>`);
     S = null;
+  }
+
+  /* =====================================================================
+     THE DIVE: the journey is the home screen (concept B)
+     Dive (home) / Atlas / You. Topics open in a bottom sheet. Tests hide the chrome.
+     ===================================================================== */
+  function testHref(tid, c) { return (P.intro ? '#r-' : '#q-') + tid + '-' + slug(c); }
+  const isFirst = () => !Object.keys(P.t).length && !Object.keys(P.gold).length;
+
+  /* the one best thing to do next */
+  function nextAction() {
+    const r = resumeInfo();
+    if (r) return {href: r.href, label: 'Continue: ' + r.text, sub: r.sub, T: r.T, cont: true};
+    const nt = nextTopic(); if (!nt) return null;
+    const c = activeConts(nt).find(x => !contDone(nt, x));
+    if (!c) return {href: `#r-${nt.id}-world`, label: nt.name + ': the world test', sub: 'Go for the golden shell', T: nt};
+    const first = isFirst();
+    return {href: testHref(nt.id, c), label: (first ? 'Start with ' : 'Next: ') + nt.name, sub: `${c} · ${countTxt(nt, c)}`, T: nt, first};
+  }
+
+  /* ---------- the journey ---------- */
+  const ZC = [
+    [['DIVER', 3, 16, 24, .12, 0], ['BFISH', 66, 40, 9, .1, 0], ['BFISH', 77, 47, 7, .09, 0], ['SEAWEED', 91, 66, 7, .09, 0]],
+    [['CORAL', 1, 66, 15, .09, 0], ['CORAL', 86, 74, 13, .08, 1], ['SHARK', 48, 30, 34, .08, 0]],
+    [['JELLY', 80, 12, 13, .1, 0], ['JELLY', 6, 58, 9, .08, 0]],
+    [['ANGLER', 4, 24, 28, .1, 0], ['JELLY', 84, 56, 8, .07, 0]],
+    [['WRECK', 3, 16, 42, .13, 0], ['CHEST', 72, 34, 22, .2, 0]]
+  ];
+  function nodeHTML(T, i, nt, first) {
+    const n = nDone(T), tot = activeConts(T).length, gold = isGold(T), isNext = T === nt;
+    const started = Object.keys(P.t[T.id] || {}).some(c => peek(T.id, c).left || peek(T.id, c).done);
+    const stat = gold ? `★ ${esc(T.badge)}` : n ? `${n} of ${tot} sections` : started ? 'Started' : 'Not started';
+    const tag = gold ? '' : isNext ? `<span class="dv-tag">${first ? 'Start here' : 'Next'}</span>` : '';
+    return `<a class="dv-n ${i % 2 ? 'r' : 'l'} ${gold ? 'gold' : ''} ${isNext ? 'next' : ''}" href="#t-${T.id}" data-tid="${T.id}" aria-label="Step ${stepNo(T)} of ${LIVE.length}: ${esc(T.name)}. ${stat}${isNext ? '. ' + (first ? 'Start here' : 'Next up') : ''}"><span class="dv-shell">${shellSVG(T, 64)}</span><span class="dv-lab"><em>Step ${stepNo(T)}</em><b>${esc(T.name)}</b><small>${stat}</small>${tag}</span></a>`;
+  }
+  function zonesHTML(nt, first) {
+    let idx = 0;
+    return LEVELS.map((L, k) => {
+      const live = liveOf(L), crit = ZC[k].map(([nm, x, y, w, o, fl]) => `<div class="crit" style="left:${x}%;top:${y}%;width:${w}%;opacity:${o}${fl ? ';transform:scaleX(-1)' : ''}">${SVGS[nm]}</div>`).join('');
+      const head = `<div class="dv-zh"><span class="dv-d">${ZONES[k][1]}</span><div><b>${L.name}</b><small>${ZONES[k][0]}</small></div>${dotsHTML(k + 1)}</div>`;
+      if (!live.length) {
+        const soon = TOPICS.filter(t => t.soon).map(t => esc(t.name)).join(', ');
+        return `<section class="dv-zone dv-floor" data-z="${k}" data-d="${ZONES[k][1]}" data-n="${ZONES[k][0]}">${head}${crit}<div class="dv-chest"><b>More dives are on the way</b><small>${soon}</small></div></section>`;
+      }
+      return `<section class="dv-zone" data-z="${k}" data-d="${ZONES[k][1]}" data-n="${ZONES[k][0]}">${head}${crit}<div class="dv-nodes">${live.map(T => nodeHTML(T, idx++, nt, first)).join('')}</div></section>`;
+    }).join('');
+  }
+  const pillHTML = (act, cls) => `<a class="dv-pill ${cls}" href="${act.href}"><span class="dv-play" aria-hidden="true">▶</span><span class="dv-pt"><b>${esc(act.label)}</b><small>${esc(act.sub)}</small></span><span aria-hidden="true">→</span></a>`;
+  function pageDive(a, openTid) {
+    app = a; document.title = 'Your dive: Turtlas';
+    const nt = nextTopic(), act = nextAction(), first = isFirst(), gcount = LIVE.filter(isGold).length;
+    const head = first
+      ? ['Welcome', 'Start your dive', `${LIVE.length} short dives, from easy to expert. Begin with Countries. Everything is open and free.`]
+      : nt ? [`Step ${stepNo(nt)} of ${LIVE.length}`, 'Keep diving', `${gcount} of ${LIVE.length} shells golden. Next up: ${nt.name}.`]
+        : ['Every dive complete', 'All shells golden ★', 'Retake any dive to stay sharp, or look things up in the Atlas.'];
+    const w = show(`<div class="dv-hud" id="dvHud" aria-hidden="true"><span>0 m · ${ZONES[0][0]}</span></div>
+      <header class="dv-intro"><div class="eyebrow">${head[0]}</div><h1>${head[1]}</h1><p>${head[2]}</p>${stepBar()}
+        ${act ? pillHTML(act, 'dv-pdesk') : '<a class="dv-pill dv-pdesk" href="#atlas"><span class="dv-play" aria-hidden="true">🗺</span><span class="dv-pt"><b>Open the Atlas</b></span><span aria-hidden="true">→</span></a>'}
+        <a class="dv-atlas" href="#atlas">🗺️ <span>Prefer to look things up first? <u>Open the Atlas</u></span></a></header>
+      <div class="dv-body" id="dvBody"><svg class="dv-path" id="dvPath" aria-hidden="true"></svg>${zonesHTML(nt, first)}</div>
+      ${act ? pillHTML(act, '') : ''}`, 'dive');
+
+    /* connector: a dotted line that flows from shell to shell */
+    const body = $('#dvBody', w), svg = $('#dvPath', w);
+    function drawPath() {
+      const br = body.getBoundingClientRect(), pts = $$('.dv-shell', w).map(s => { const r = s.getBoundingClientRect(); return [r.left - br.left + r.width / 2, r.top - br.top + r.height / 2]; });
+      const ch = $('.dv-chest', w); if (ch) { const r = ch.getBoundingClientRect(); pts.push([r.left - br.left + r.width / 2, r.top - br.top + 6]); }
+      if (pts.length < 2) return;
+      svg.setAttribute('viewBox', `0 0 ${br.width} ${br.height}`); svg.setAttribute('width', br.width); svg.setAttribute('height', br.height);
+      let d = `M${pts[0][0]} ${pts[0][1]}`;
+      for (let i = 1; i < pts.length; i++) { const [x1, y1] = pts[i - 1], [x2, y2] = pts[i], m = (y2 - y1) * .55; d += `C${x1} ${y1 + m} ${x2} ${y2 - m} ${x2} ${y2}`; }
+      svg.innerHTML = `<path d="${d}" fill="none" stroke="rgba(150,200,240,.3)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="1 11"/>`;
+    }
+    drawPath(); requestAnimationFrame(drawPath);
+    let ro = null; if (window.ResizeObserver) { ro = new ResizeObserver(() => drawPath()); ro.observe(body); }
+    if (D.fonts && D.fonts.ready) D.fonts.ready.then(drawPath);
+
+    /* depth readout follows the scroll */
+    const hud = $('#dvHud span', w), zones = $$('.dv-zone', w); let tick = false, lastZ = -1;
+    const hudBox = $('#dvHud', w);
+    const upd = () => { tick = false; const top = app.getBoundingClientRect().top; hudBox.classList.toggle('on', app.scrollTop > 120 && !$$('.dv-zh', w).some(z => { const t = z.getBoundingClientRect().top - top; return t > -28 && t < 62; })); const mid = app.getBoundingClientRect().top + app.clientHeight * .4; let z = zones[0]; zones.forEach(el => { if (el.getBoundingClientRect().top <= mid) z = el; }); const k = +z.dataset.z; if (k !== lastZ) { lastZ = k; hud.textContent = `${z.dataset.d} · ${z.dataset.n}`; } };
+    const onScroll = () => { if (!tick) { tick = true; requestAnimationFrame(upd); } };
+    app.addEventListener('scroll', onScroll, {passive: true}); upd();
+
+    /* nodes open the topic sheet in place (no page change, so your place is kept) */
+    $$('.dv-n', w).forEach(n => n.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); openSheet(n.dataset.tid, n); }));
+
+    /* a returning diver lands on their next stop; a new one starts at the surface */
+    const want = openTid || (!first && nt ? nt.id : null);
+    const tn = want && $(`.dv-n[data-tid="${want}"]`, w);
+    if (tn) { tn.scrollIntoView({block: 'center'}); upd(); }
+    const hs = history.state && history.state.sheet;
+    if (openTid) openSheet(openTid, tn, 'replace'); else if (hs && TOP[hs] && !TOP[hs].soon) openSheet(hs, $(`.dv-n[data-tid="${hs}"]`, w), 'restore');
+    return () => { app.removeEventListener('scroll', onScroll); if (ro) ro.disconnect(); closeSheet(true); };
+  }
+
+  /* ---------- the topic sheet ---------- */
+  let SH = null;
+  function contRowsHTML(T) {
+    const tid = T.id, conts = activeConts(T), nextC = conts.find(c => !contDone(T, c)), anyStarted = conts.some(c => peek(tid, c).left || peek(tid, c).done);
+    return REGS.map(c => {
+      if (!conts.includes(c)) return `<div class="cc cr none"><span class="hx"></span><div><b>${c}</b><small>No ${T.noun} here</small></div></div>`;
+      const st = statusOf(T, c), isNext = c === nextC;
+      const cta = st.k === 'done' ? 'Retake' : st.k === 'prog' ? 'Continue' : isNext ? (anyStarted ? 'Next' : 'Start here') : 'Start';
+      const href = st.k === 'prog' ? `#p-${tid}-${slug(c)}` : st.k === 'done' ? `#r-${tid}-${slug(c)}` : testHref(tid, c);
+      return `<a class="cc cr ${st.k} ${isNext ? 'next' : ''}" href="${href}"><span class="hx">${st.k === 'done' ? '✓' : ''}</span><div><b>${c}</b><small>${countTxt(T, c)} · ${st.t}</small></div><span class="go">${cta} →</span></a>`;
+    }).join('');
+  }
+  function worldRowHTML(T) {
+    const tid = T.id, ready = allDone(T), gold = isGold(T), ws = peek(tid, 'World'), n = poolOf(T, 'World').length;
+    if (!ready) return `<div class="cc cr lock"><span class="hx"></span><div><b>The world test</b><small>Fill all ${activeConts(T).length} sections first. It is the middle of the shell.</small></div></div>`;
+    const href = ws.left && ws.left.length ? `#p-${tid}-world` : gold ? `#r-${tid}-world` : testHref(tid, 'World');
+    return `<a class="cc cr ${gold ? 'gold' : 'prog'}" href="${href}"><span class="hx">${gold ? '★' : ''}</span><div><b>${gold ? 'The golden shell is yours' : 'The world test'}</b><small>${gold ? esc(T.badge) + ' badge earned. Retake any time.' : `All ${n} ${T.noun}. One perfect run turns the shell gold.`}</small></div><span class="go">${gold ? 'Retake' : (ws.left && ws.left.length ? 'Continue' : 'Start')} →</span></a>`;
+  }
+  function sheetHTML(T) {
+    const gold = isGold(T), tot = activeConts(T).length, sd = STUDY[T.id];
+    return `<div class="dv-bd" data-close></div><div class="dv-sheet" role="document">
+      <div class="dv-grab" id="dvGrab"><i></i></div><button class="dv-x" data-close aria-label="Close">✕</button>
+      <div class="dv-sh-top"><div class="dv-sh-shell">${shellSVG(T, 96)}</div><div><div class="eyebrow">${ICON[T.id] || ''} Step ${stepNo(T)} of ${LIVE.length} · ${LEVELS[T.lvl].name}</div><h2 id="dvTitle">${esc(T.name)}</h2><p>${esc(T.blurb)}</p><span class="dv-prog ${gold ? 'g' : ''}">${gold ? '★ ' + esc(T.badge) : `${nDone(T)} of ${tot} sections filled`}</span></div></div>
+      <div class="how3"><span><b>1</b>Test</span><span><b>2</b>Practise misses</span><span><b>3</b>Retake</span></div>
+      <h3 class="sh">Pick a continent</h3><div class="crows">${contRowsHTML(T)}</div>
+      <h3 class="sh">Then the whole world</h3><div class="crows">${worldRowHTML(T)}</div>
+      <p class="dv-foot"><a href="#cal-${T.id}">Not sure where to start?</a>${sd ? ` <span>·</span> <a href="${sd[0]}">${esc(sd[1])} first</a>` : ''}</p></div>`;
+  }
+  function openSheet(tid, opener, how) {
+    const T = TOP[tid]; if (!T || T.soon) return;
+    closeSheet(true);
+    const el = D.createElement('div'); el.className = 'dv-sw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'dvTitle'); el.innerHTML = sheetHTML(T);
+    D.body.appendChild(el);
+    SH = {el, tid, opener, pushed: false};
+    if (how === 'replace') history.replaceState({sheet: tid}, '', '#home');
+    else if (how === 'restore') { SH.pushed = true; }
+    else { history.pushState({sheet: tid}, '', location.pathname + location.search + '#home'); SH.pushed = true; }
+    requestAnimationFrame(() => el.classList.add('open'));
+    const x = $('.dv-x', el); x.focus({preventScroll: true});
+    el.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeSheet(); });
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.preventDefault(); closeSheet(); return; }
+      if (e.key !== 'Tab') return;
+      const f = $$('a[href],button', el).filter(n => n.offsetParent !== null); if (!f.length) return;
+      const a0 = f[0], z = f[f.length - 1];
+      if (e.shiftKey && D.activeElement === a0) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && D.activeElement === z) { e.preventDefault(); a0.focus(); }
+    });
+    /* swipe down to close */
+    const sheet = $('.dv-sheet', el), grab = $('#dvGrab', el); let y0 = null, dy = 0;
+    grab.addEventListener('pointerdown', e => { y0 = e.clientY; dy = 0; grab.setPointerCapture(e.pointerId); sheet.style.transition = 'none'; });
+    grab.addEventListener('pointermove', e => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); sheet.style.transform = `translateY(${dy}px)`; });
+    const end = () => { if (y0 === null) return; y0 = null; sheet.style.transition = ''; if (dy > 90) closeSheet(); else sheet.style.transform = ''; };
+    grab.addEventListener('pointerup', end); grab.addEventListener('pointercancel', end);
+  }
+  function closeSheet(silent) {
+    if (!SH) return; const {el, opener, pushed} = SH; SH = null;
+    const gone = () => { el.remove(); };
+    if (silent) { gone(); return; }
+    el.classList.remove('open'); setTimeout(gone, 220);
+    if (pushed && history.state && history.state.sheet) history.back(); else if (history.state && history.state.sheet) history.replaceState(null, '', '#home');
+    if (opener && opener.focus) opener.focus({preventScroll: true});
+  }
+  window.addEventListener('popstate', e => { if (SH && !(e.state && e.state.sheet)) closeSheet(true); });
+
+  /* ---------- tests hide the menus ---------- */
+  const syncFocus = () => D.body.classList.toggle('focus', /^#[qrp]-/.test(location.hash));
+  window.addEventListener('hashchange', syncFocus); syncFocus();
+
+  /* ---------- You: shells, settings, progress ---------- */
+  function settingsHTML() {
+    const S2 = getSet(), seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button data-k="${k}" data-v="${v}" aria-pressed="${String(S2[k]) === String(v)}">${l}</button>`).join('')}</div>`;
+    return `<div class="setc"><div class="setr"><div><b>Theme</b><p>Ocean adds a faint depth tint. Neon classic is the original look.</p></div>${seg('theme', [['ocean', 'Ocean'], ['neon', 'Neon classic']])}</div>
+      <div class="setr"><div><b>Sea creatures</b><p>Faint silhouettes on the dive.</p></div>${seg('crit', [[true, 'On'], [false, 'Off']])}</div>
+      <div class="setr"><div><b>Reduce motion</b><p>Calmer animations.</p></div>${seg('rm', [[true, 'On'], [false, 'Off']])}</div></div>`;
+  }
+  function pageYou(a) {
+    app = a; document.title = 'You: Turtlas';
+    const total = LIVE.reduce((x, T) => x + activeConts(T).length, 0), done = LIVE.reduce((x, T) => x + nDone(T), 0), badges = LIVE.filter(isGold);
+    const cells = LIVE.map(T => `<a class="card shc ${isGold(T) ? 'gold' : ''}" href="#t-${T.id}">${shellSVG(T, 104)}<strong>${esc(T.name)}</strong><span>${isGold(T) ? '★ ' + esc(T.badge) : `${nDone(T)} of ${activeConts(T).length} sections`}</span></a>`).join('');
+    const w = show(`<div class="page-h"><div><div class="eyebrow">🐢 You</div><h1>Your shells</h1></div></div>
+      <p class="lead" style="margin:0">${done} of ${total} sections filled · ${badges.length} golden ${badges.length === 1 ? 'shell' : 'shells'}. Tap a shell to dive back in.</p>
+      <div class="shgrid">${cells}</div>
+      ${badges.length ? `<div class="bdgs">${badges.map(T => `<div class="bdg">${shellSVG(T, 44)}<div><strong>${esc(T.badge)}</strong><span>${esc(T.name)}, all ${poolOf(T, 'World').length}</span></div></div>`).join('')}</div>` : '<p class="fine">No badges yet. Fill all six sections of a shell, then pass its world test with a perfect run.</p>'}
+      <h2 class="sh2">Settings</h2>${settingsHTML()}
+      <h2 class="sh2">Your progress</h2><div class="setc">
+      <div class="setr"><div><b>Friends and sign-in</b><p>Sign in with Google to keep progress on every device and add friends by username. Coming soon. For now your progress lives on this device.</p></div><button class="btn" disabled>Coming soon</button></div>
+      <div class="setr"><div><b>Progress code</b><p>Copy a code to move your progress to another device, or paste one to restore it.</p></div><div class="setb"><button class="btn" id="stExp">Copy my code</button><button class="btn" id="stImp">Restore from code</button></div></div>
+      <div class="setr"><div><b style="color:#ff8a8a">Reset progress</b><p>Clears every shell on this device.</p></div><button class="btn" id="stRst">Reset</button></div><p id="stMsg" class="setmsg" role="status"></p></div>
+      <p class="fine"><a href="#facts">Fun facts about the data</a> · Turtlas is free for everyone, with no paywall for learning.</p>`);
+    $$('.seg button', w).forEach(b => b.addEventListener('click', () => { const S3 = getSet(); S3[b.dataset.k] = b.dataset.v === 'true' ? true : b.dataset.v === 'false' ? false : b.dataset.v; try { localStorage.setItem(SETK, JSON.stringify(S3)); } catch (e) {} applySet(); const st = app.scrollTop; pageYou(app); app.scrollTop = st; }));
+    const msg = t => { $('#stMsg', w).textContent = t; };
+    $('#stExp', w).addEventListener('click', () => { const code = 'TLB1:' + btoa(unescape(encodeURIComponent(localStorage.getItem('tlb1') || '{}'))); (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(() => msg('Code copied. Paste it into Restore on the other device.'), () => msg(code)); });
+    $('#stImp', w).addEventListener('click', () => { const c = prompt('Paste your progress code'); if (!c) return; try { const j = decodeURIComponent(escape(atob(c.trim().replace(/^TLB1:/, '')))); const o = JSON.parse(j); if (!o || typeof o !== 'object' || !o.t) throw 0; localStorage.setItem('tlb1', j); msg('Restored. Reloading…'); setTimeout(() => location.reload(), 500); } catch (e) { msg('That code did not work. Check you copied all of it.'); } });
+    let armed = false; $('#stRst', w).addEventListener('click', e => { if (!armed) { armed = true; e.target.textContent = 'Tap again to confirm'; return; } try { localStorage.removeItem('tlb1'); } catch (er) {} msg('Progress cleared. Reloading…'); setTimeout(() => location.reload(), 500); });
   }
 
   /* ---------- hidden preview switch: turtlas.com/beta/#dev (not linked anywhere) ---------- */
@@ -610,15 +801,17 @@
   const ready = fn => (a, spec) => { if (!INC.length) buildLookups(); S = null; return fn(a, spec); };
   const LIVEIDS = 'countries|flags|find|capitals|territories|outlines';
   const routes = [
-    [/^learn$/, ready(a => pageLearn(a)), 'learn'],
-    [/^dev$/, ready(a => pageDev(a)), 'learn'],
-    [/^settings$/, ready(a => pageSettings(a)), 'settings'],
-    [/^lv-([0-4])$/, ready((a, n) => pageLevel(a, +n)), 'learn'],
-    [new RegExp('^t-(' + LIVEIDS + ')$'), ready((a, id) => pageTopic(a, id)), 'learn'],
-    [new RegExp('^cal-(' + LIVEIDS + ')$'), ready((a, id) => pageCal(a, id)), 'learn'],
+    [/^(home)?$/, ready(a => pageDive(a)), 'home'],
+    [/^(?:learn|lv-[0-4])$/, ready(() => go('#home')), 'home'],
+    [/^(?:progress|settings)$/, ready(() => go('#you')), 'you'],
+    [/^you$/, ready(a => pageYou(a)), 'you'],
+    [/^dev$/, ready(a => pageDev(a)), 'you'],
+    [new RegExp('^t-(' + LIVEIDS + ')$'), ready((a, id) => pageDive(a, id)), 'home'],
+    [/^t-[a-z]+$/, ready(() => go('#home')), 'home'],
+    [new RegExp('^cal-(' + LIVEIDS + ')$'), ready((a, id) => pageCal(a, id)), 'home'],
     [new RegExp('^([qrp]-(?:' + LIVEIDS + ')-[a-z-]+)$'), ready((a, spec) => {
       const m = spec.match(/^([qrp])-([a-z]+)-([a-z-]+)$/), k = m[1], tid = m[2], cont = unslug(m[3]), T = TOP[tid];
-      if (!T || !cont) return go('#learn');
+      if (!T || !cont) return go('#home');
       if (k === 'q') { pageIntro(a, tid, cont); return; }
       app = a;
       if (cont === 'World' && !allDone(T)) return go('#t-' + tid);
@@ -627,7 +820,7 @@
       startSession(tid, cont, k === 'p' ? 'practice' : 'test');
       pageQuiz();
       return () => { S = null; };
-    }), 'learn']
+    }), 'home']
   ];
   const E = f => (...a) => { if (!INC.length) buildLookups(); return f(...a); };
   window.BETA = {routes, cta: E(cta), resumeHTML: E(resumeHTML), pathHTML: E(pathHTML), stepsHTML: E(stepsHTML), howHTML, shellsHTML: E(shellsHTML), bindShells, P: () => P, S: () => S, TOP, judge, poolOf, ent};
