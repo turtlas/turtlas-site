@@ -423,3 +423,9 @@ form.ac-add .ac-un{flex:1}
 .ac-sw .dv-sheet{max-height:92vh;overflow:auto}
 .ac-un{min-width:0}.ac-un input{width:0;flex:1}
 form.ac-add .btn{flex:none}
+
+/* animated header map on the Dive page */
+.dv-hero{margin:0 0 14px}
+.dv-hero .banner{margin:0 0 12px}
+.dv-map{height:230px;min-height:0;border-radius:18px}
+@media(min-width:900px){.dv-map{height:250px}}

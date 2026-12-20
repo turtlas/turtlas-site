@@ -646,11 +646,36 @@
       : nt ? [`Step ${stepNo(nt)} of ${LIVE.length}`, 'Keep diving', `${gcount} of ${LIVE.length} shells golden. Next up: ${nt.name}.`]
         : ['Every dive complete', 'All shells golden ★', 'Retake any dive to stay sharp, or look things up in the Atlas.'];
     const w = show(`<div class="dv-hud" id="dvHud" aria-hidden="true"><span>0 m · ${ZONES[0][0]}</span></div>
-      <header class="dv-intro"><div class="eyebrow">${head[0]}</div><h1>${head[1]}</h1><p>${head[2]}</p>${stepBar()}
+      <header class="dv-intro"><div class="dv-hero"><div class="banner">World’s best digital atlas</div><div class="hero-map dv-map" id="dvMap" role="img" aria-label="Animated map showing a country and its neighbours"><div class="hero-cap" id="dvCap"> </div></div></div><div class="eyebrow">${head[0]}</div><h1>${head[1]}</h1><p>${head[2]}</p>${stepBar()}
         ${act ? pillHTML(act, 'dv-pdesk') : '<a class="dv-pill dv-pdesk" href="#atlas"><span class="dv-play" aria-hidden="true">🗺</span><span class="dv-pt"><b>Open the Atlas</b></span><span aria-hidden="true">→</span></a>'}
         <a class="dv-atlas" href="#atlas">🗺️ <span>Prefer to look things up first? <u>Open the Atlas</u></span></a></header>
       <div class="dv-body" id="dvBody"><svg class="dv-path" id="dvPath" aria-hidden="true"></svg>${zonesHTML(nt, first)}</div>
       ${act ? pillHTML(act, '') : ''}`, 'dive');
+
+    /* the animated header: a country zooms in and its neighbours light up one by one */
+    const hmTimers = []; let hmv = null;
+    (function heroMap() {
+      const mapEl = $('#dvMap', w), cap = $('#dvCap', w); if (!mapEl || !NB.MapView) return;
+      const AVOID = new Set(['Israel', 'Palestine', 'India', 'Pakistan', 'China', 'Morocco', 'Serbia', 'Kosovo', 'Cyprus', 'Ukraine', 'Russia', 'Georgia', 'Armenia', 'Azerbaijan', 'Moldova', 'Somalia', 'Sudan', 'South Sudan', 'Venezuela', 'Guyana', 'Belize', 'Guatemala', 'Western Sahara']);
+      const demo = NB.pool.filter(e => e.neighbours.size >= 3 && e.neighbours.size <= 7 && !AVOID.has(e.name) && ![...e.neighbours].some(n => n === 'Israel' || n === 'Palestine'));
+      if (!demo.length) { mapEl.remove(); return; }
+      hmv = new NB.MapView(mapEl, {pad: {t: 36, b: 40, x: 26}});
+      const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      function cycle() {
+        if (!hmv) return;
+        const t = demo[NB.rand(demo.length)], ns = NB.shuffle([...t.neighbours]); let i = 0; const rev = [];
+        cap.textContent = NB.disp(t.name) + ' · ' + ns.length + ' neighbours';
+        hmv.set({target: t.name, mode: 'zoom', rev: [], showName: true}, {intro: true});
+        if (still) { hmv.set({target: t.name, mode: 'zoom', rev: ns.map((n, k) => ({n, color: NB.COLORS[k % NB.COLORS.length]})), showName: true}); return; }
+        const iv = setInterval(() => {
+          if (!hmv) { clearInterval(iv); return; }
+          if (i < ns.length) { rev.push({n: ns[i], color: NB.COLORS[i % NB.COLORS.length]}); hmv.set({target: t.name, mode: 'zoom', rev: rev.slice(), showName: true}); hmv.pulse(ns[i]); i++; }
+          else { clearInterval(iv); hmTimers.push(setTimeout(cycle, 2400)); }
+        }, 1200);
+        hmTimers.push(iv);
+      }
+      requestAnimationFrame(cycle);
+    })();
 
     /* connector: a dotted line that flows from shell to shell */
     const body = $('#dvBody', w), svg = $('#dvPath', w);
@@ -683,7 +708,7 @@
     if (tn) { tn.scrollIntoView({block: 'center'}); upd(); }
     const hs = history.state && history.state.sheet;
     if (openTid) openSheet(openTid, tn, 'replace'); else if (hs && TOP[hs] && !TOP[hs].soon) openSheet(hs, $(`.dv-n[data-tid="${hs}"]`, w), 'restore');
-    return () => { app.removeEventListener('scroll', onScroll); if (ro) ro.disconnect(); closeSheet(true); };
+    return () => { app.removeEventListener('scroll', onScroll); if (ro) ro.disconnect(); hmTimers.forEach(t => { clearInterval(t); clearTimeout(t); }); if (hmv) { hmv.destroy(); hmv = null; } closeSheet(true); };
   }
 
   /* ---------- the topic sheet ---------- */
