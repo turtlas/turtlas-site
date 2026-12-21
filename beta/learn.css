@@ -440,3 +440,55 @@ form.ac-add .btn{flex:none}
 .meet small{display:block;margin-top:6px;color:var(--mute);font-size:14px;line-height:1.5}
 .lrn .btn.big{width:100%}
 @media(min-width:760px){.mcg{grid-template-columns:1fr 1fr}}
+
+/* ===== tiers: bronze, silver, gold ===== */
+.shell .sc{stroke:rgba(170,190,255,.2);stroke-width:1.1}
+.shell .sc.w-none{stroke:none}
+.shell .sc.w-t1,.shell .sc.w-t2,.shell .sc.w-t3{stroke:rgba(255,255,255,.28);stroke-width:1.2}
+.shell.tier-1{filter:drop-shadow(0 0 6px rgba(184,112,58,.42))}
+.shell.tier-2{filter:drop-shadow(0 0 7px rgba(176,192,216,.42))}
+.shell.tier-3{filter:drop-shadow(0 0 9px rgba(255,200,61,.5))}
+.shell .shl.on{fill:#1a1208}
+.legendrow i.lb{background:linear-gradient(135deg,#d49a6a,#744520)}
+.legendrow i.ls{background:linear-gradient(135deg,#eef2f8,#7b879c)}
+.legendrow i.lg{background:linear-gradient(135deg,#fff1a8,#d98a00)}
+.cc.cr .hx.t1{background:linear-gradient(135deg,#d49a6a,#8b5329)}
+.cc.cr .hx.t2{background:linear-gradient(135deg,#eef2f8,#8793a8)}
+.cc.cr .hx.t3{background:linear-gradient(135deg,#fff1a8,#ffc83d,#d98a00)}
+.cc.cr.tier{flex-direction:column;align-items:stretch;gap:11px}
+.cc.cr.tier.done{border-color:var(--line)}
+.cc.cr.tier.next{border-color:#1f8a56}
+.cc.cr.tier .trh{display:flex;align-items:center;gap:14px;min-width:0}
+.cc.cr.tier.world.has{border-color:#6f7d96}
+.tchips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tchip{position:relative;display:flex;align-items:center;gap:8px;min-width:0;padding:9px 10px;border:1px solid var(--line);border-top-width:3px;border-radius:10px;background:rgba(255,255,255,.03);color:var(--ink);text-decoration:none;transition:transform .12s,border-color .12s,background .12s}
+.tchip.t1{border-top-color:#8b5329}.tchip.t2{border-top-color:#7f8ca3}.tchip.t3{border-top-color:#b98a1c}
+a.tchip:hover{transform:translateY(-1px);background:rgba(255,255,255,.06)}
+a.tchip:focus-visible{outline:2px solid #3dffa0;outline-offset:2px}
+.tchip .tm{flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font:800 11px var(--sans);font-style:normal;color:#1a1208;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
+.tchip span{display:flex;flex-direction:column;min-width:0}
+.tchip b{font:800 13px/1.1 var(--sans)}
+.tchip small{font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tchip.on.t1{background:linear-gradient(160deg,rgba(184,112,58,.28),rgba(184,112,58,.08));border-color:#8b5329;border-top-color:#c98a56}
+.tchip.on.t2{background:linear-gradient(160deg,rgba(176,192,216,.26),rgba(176,192,216,.07));border-color:#7f8ca3;border-top-color:#c4cede}
+.tchip.on.t3{background:linear-gradient(160deg,rgba(255,200,61,.26),rgba(255,200,61,.06));border-color:#b98a1c;border-top-color:#ffc83d}
+.tchip.on.t1 .tm{background:#c98a56;border-color:#c98a56}.tchip.on.t2 .tm{background:#c4cede;border-color:#c4cede}.tchip.on.t3 .tm{background:#ffc83d;border-color:#ffc83d}
+.tchip.on small{color:#cfd8ee}
+.tchip.prog{border-color:#2f5a4a}
+.tchip.nx{border-color:#1f8a56;box-shadow:0 0 0 1px #1f8a56 inset}
+.tchip.nx small{color:#3dffa0}
+.tchip.lock{opacity:.55;cursor:default}
+@media(max-width:420px){.tchips{gap:6px}.tchip{padding:8px 7px;gap:6px}.tchip .tm{width:15px;height:15px;font-size:9px}.tchip b{font-size:12px}}
+.dv-sheet .tchip{padding:8px 9px}
+/* timer bar for gold flags */
+.tmr{height:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin:0 0 12px}
+.tmr i{display:block;height:100%;width:100%;transform-origin:left;background:linear-gradient(90deg,#ffc83d,#ff7a3d);animation:tmrrun linear forwards}
+.tmr.stop i{animation-play-state:paused}
+@keyframes tmrrun{to{transform:scaleX(0)}}
+html.rm .tmr i{animation-duration:0s!important;transform:none}
+/* dive: bigger shells, tier-coloured status text */
+.dv-shell{width:98px;height:108px}
+.dv-n{min-height:104px}
+.dv-n.tt1 .dv-lab small{color:#d49a6a}.dv-n.tt2 .dv-lab small{color:#c4cede}.dv-n.tt3 .dv-lab small{color:#ffc83d}
+.dv-n.gold.tt2 .dv-lab small{color:#c4cede}
+@media(max-width:380px){.dv-shell{width:86px;height:96px}}

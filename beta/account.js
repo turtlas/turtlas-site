@@ -38,7 +38,15 @@
   const setFlag = on => { try { on ? localStorage.setItem(FLAG, '1') : localStorage.removeItem(FLAG); } catch (e) {} };
 
   /* ---------- merging progress: keep the furthest, never take back a golden shell ---------- */
+  /* a section holds the silver state at the top, plus b (bronze) and g (gold) */
   function mergeCont(x, y) {
+    x = x || {}; y = y || {};
+    const o = mergeBase(x, y), bd = Math.max((x.b && x.b.done) || 0, (y.b && y.b.done) || 0);
+    if (bd) o.b = {done: bd}; else delete o.b;
+    if (x.g || y.g) o.g = mergeBase(x.g, y.g); else delete o.g;
+    return o;
+  }
+  function mergeBase(x, y) {
     x = x || {}; y = y || {};
     const dx = x.done || 0, dy = y.done || 0;
     if (dx || dy) { const base = dx >= dy ? x : y; return Object.assign({}, base, {done: Math.max(dx, dy), left: [], round: 1, tests: Math.max(x.tests || 0, y.tests || 0), lg: Math.max(x.lg || 0, y.lg || 0)}); }
