@@ -483,3 +483,6 @@ form.ac-add .btn{flex:none}
 /* the swimming turtle would sit on top of the Continue button on phones */
 @media(max-width:899px){body:has(.wrap.lm) .swimmer{display:none}}
 @media(min-width:900px){.wrap.lm .dv-pill:not(.dv-pdesk){display:none}.tc-grid.n3,.tc-grid.n5,.tc-grid.n6{grid-template-columns:repeat(3,minmax(0,1fr))}.tc-grid.n4,.tc-grid.n7,.tc-grid.n8{grid-template-columns:repeat(4,minmax(0,1fr))}.tc-grid:not(.n1):not(.n2) .tc-p{height:170px}}
+/* the level map as a section of the home page, between the banner and the dive */
+.lm-home{margin:8px 0 44px;scroll-margin-top:12px}
+.lm-home h2{font-size:clamp(23px,4vw,36px);margin:0 0 14px}

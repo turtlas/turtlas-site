@@ -224,7 +224,7 @@
   }
   const refHTML = () => `<a class="atlaslink" href="#atlas"><span class="ai">🗺️</span><div><b>Want to look things up first?</b><p>The Atlas has every country, flag, capital and outline to browse.</p></div><span class="ag">Open the Atlas →</span></a>`;
   const liveOf = L => TOPICS.filter(t => t.lvl === L.id && !t.soon);
-  const dotsHTML = k => '<span class="dots">' + '●'.repeat(k) + '<i>' + '●'.repeat(LEVELS.length - k) + '</i></span>';
+  const dotsHTML = k => '<span class="dots">' + '●'.repeat(k) + '<i>' + '●'.repeat(5 - k) + '</i></span>';
   function ringSVG(g, m, size) {
     const soon = !m, r = 24, span = 360 / Math.max(m, 1), gap = m > 1 ? 26 : 0, p = (ang) => [30 + r * Math.cos(ang * Math.PI / 180), 30 + r * Math.sin(ang * Math.PI / 180)];
     let segs = '';
@@ -591,7 +591,7 @@
       ? `<h1>Golden shell</h1><p class="lead">You earned the <b>${esc(T.badge)}</b> badge. Every one of ${poolOf(T, 'World').length} ${esc(T.noun)}, perfect.</p>`
       : `<h1>${esc(c)} is yours</h1><p class="lead">A perfect run. That section of the ${esc(T.name)} shell is filled.</p>`;
     const ntp = world ? LIVE.find(x => !isGold(x)) : null;
-    const nextBtn = world ? (ntp ? `<a class="btn primary big" href="#t-${ntp.id}">Next dive: ${esc(ntp.name)}<small>Step ${stepNo(ntp)} of ${LIVE.length}</small></a>` : `<a class="btn primary big" href="#home">Back to the levels<small>Every shell is golden</small></a>`) : nextC ? `<a class="btn primary big" href="${testHref(S.tid, nextC)}">Next: ${esc(nextC)}<small>${countTxt(T, nextC)}</small></a>` : `<a class="btn primary big" href="${testHref(S.tid, 'World')}">Take the world test<small>Go for the golden shell</small></a>`;
+    const nextBtn = world ? (ntp ? `<a class="btn primary big" href="#t-${ntp.id}">Next dive: ${esc(ntp.name)}<small>Step ${stepNo(ntp)} of ${LIVE.length}</small></a>` : `<a class="btn primary big" href="#home">Back to the dive<small>Every shell is golden</small></a>`) : nextC ? `<a class="btn primary big" href="${testHref(S.tid, nextC)}">Next: ${esc(nextC)}<small>${countTxt(T, nextC)}</small></a>` : `<a class="btn primary big" href="${testHref(S.tid, 'World')}">Take the world test<small>Go for the golden shell</small></a>`;
     show(`<div class="res cele ${world ? 'goldcele' : ''}"><div class="tshell">${shellSVG(T, world ? 260 : 220, {pop: world ? null : c})}</div>${body}${nextBtn}<a class="btn" href="#t-${S.tid}">Back to ${esc(T.name)}</a></div>`);
     S = null;
   }
@@ -602,14 +602,35 @@
      then the next five. Only then the typed test. "Show me the answer" is a lesson, not a fail.
      ===================================================================== */
   const areaOf = n => { try { return d3.geoArea(geomOf(n)); } catch (e) { return 0; } };
-  function makeGroups(items) {
-    const sorted = items.slice().sort((a, b) => areaOf(b) - areaOf(a)), g = [];
+  /* The order places are taught in: a walk across the map, neighbour to neighbour, so each five sit together.
+     Europe and Asia west to east, Africa south to north, the Americas north to south, Oceania west to east.
+     Every topic uses the same walk. A place missing here is added at the end, alphabetically. */
+  const WALK = {
+    Europe: "Iceland|Ireland|United Kingdom|Portugal|Spain|Andorra|France|Monaco|Belgium|Luxembourg|Netherlands|Germany|Switzerland|Liechtenstein|Austria|Denmark|Norway|Sweden|Finland|Estonia|Italy|San Marino|Vatican|Malta|Slovenia|Czechia|Poland|Slovakia|Hungary|Croatia|Bosnia and Herz.|Montenegro|Albania|Kosovo|Serbia|Macedonia|Greece|Cyprus|Bulgaria|Romania|Moldova|Ukraine|Belarus|Lithuania|Latvia|Russia|Guernsey|Jersey|Isle of Man|Faeroe Is.|Åland",
+    Asia: "Turkey|Georgia|Armenia|Azerbaijan|Syria|Lebanon|Israel|Palestine|Jordan|Iraq|Kuwait|Saudi Arabia|Yemen|Oman|United Arab Emirates|Qatar|Bahrain|Iran|Turkmenistan|Uzbekistan|Kazakhstan|Kyrgyzstan|Tajikistan|Afghanistan|Pakistan|India|Nepal|Bhutan|Bangladesh|Sri Lanka|Maldives|Myanmar|Thailand|Laos|Cambodia|Vietnam|Malaysia|Singapore|Brunei|Indonesia|Timor-Leste|Philippines|Taiwan|China|Mongolia|North Korea|South Korea|Japan",
+    Africa: "South Africa|Lesotho|eSwatini|Namibia|Botswana|Zimbabwe|Zambia|Malawi|Mozambique|Madagascar|Mauritius|Comoros|Seychelles|Tanzania|Kenya|Uganda|Rwanda|Burundi|Dem. Rep. Congo|Angola|Congo|Gabon|São Tomé and Principe|Eq. Guinea|Cameroon|Central African Rep.|S. Sudan|Ethiopia|Somalia|Djibouti|Nigeria|Benin|Togo|Ghana|Côte d'Ivoire|Liberia|Sierra Leone|Guinea|Guinea-Bissau|Senegal|Gambia|Cabo Verde|Mauritania|Mali|Burkina Faso|Niger|Chad|Sudan|Eritrea|Egypt|Libya|Tunisia|Algeria|Morocco|W. Sahara|Saint Helena|Br. Indian Ocean Ter.",
+    'North America': "Canada|United States of America|Mexico|Guatemala|Belize|El Salvador|Honduras|Nicaragua|Costa Rica|Panama|Bahamas|Cuba|Jamaica|Haiti|Dominican Rep.|St. Kitts and Nevis|Antigua and Barb.|Dominica|Saint Lucia|Barbados|St. Vin. and Gren.|Grenada|Trinidad and Tobago|Greenland|St. Pierre and Miquelon|Bermuda|Turks and Caicos Is.|Cayman Is.|Puerto Rico|U.S. Virgin Is.|British Virgin Is.|Anguilla|St-Barthélemy|Montserrat|Curaçao|Aruba",
+    'South America': "Colombia|Venezuela|Guyana|Suriname|Brazil|Ecuador|Peru|Bolivia|Paraguay|Chile|Argentina|Uruguay|Falkland Is.",
+    Oceania: "Palau|Micronesia|Papua New Guinea|Australia|New Zealand|Solomon Is.|Vanuatu|Fiji|Tonga|Samoa|Nauru|Marshall Is.|Kiribati|Guam|N. Mariana Is.|New Caledonia|Norfolk Island|Wallis and Futuna Is.|American Samoa|Niue|Cook Is.|Fr. Polynesia|Pitcairn Is."
+  };
+  const STEP = {}; Object.values(WALK).forEach(w => w.split('|').forEach((n, i) => { STEP[n] = i; }));
+  const byWalk = (a, b) => (STEP[a] ?? 999) - (STEP[b] ?? 999) || a.localeCompare(b);
+  const byArea = (a, b) => areaOf(b) - areaOf(a);
+  function makeGroups(items, by) {
+    const sorted = items.slice().sort(by || byWalk), g = [];
     for (let i = 0; i < sorted.length; i += 5) g.push(sorted.slice(i, i + 5));
     if (g.length > 1 && g[g.length - 1].length < 3) { const l = g.pop(); g[g.length - 1].push(...l); }
     return g;
   }
+  /* someone halfway through a section when the order changed keeps the groups they already learned (largest first) */
+  function groupsFor(items, st) {
+    if (!st.lg) st.lb = 0; else if (st.lb === undefined) st.lb = st.lg;
+    if (!st.lb) return makeGroups(items);
+    const kept = makeGroups(items, byArea).slice(0, st.lb), seen = new Set(kept.flat());
+    return kept.concat(makeGroups(items.filter(n => !seen.has(n))));
+  }
   function startLearn(tid, cont) {
-    const T = TOP[tid], items = poolOf(T, cont), st = cs(tid, cont), groups = makeGroups(items);
+    const T = TOP[tid], items = poolOf(T, cont), st = cs(tid, cont), groups = groupsFor(items, st);
     const gi = st.lg && st.lg < groups.length ? st.lg : 0;
     if (!P.intro) P.intro = 1;
     S = {learn: true, tid, T, cont, items, groups, gi, mi: 0, phase: 'learn', queue: [], i: 0, miss: [], ok: 0, round: 1, hint: 0, locked: false, sel: null, map: null, total: items.length, retried: false};
@@ -670,7 +691,8 @@
   }
 
   /* =====================================================================
-     THE LEVEL MAP: a picture per level is the home screen, topics sit inside each level
+     THE DIVE is the home screen. The level map (a picture per level) is an extra section on it,
+     and each level has its own page.
      Dive (home) / Atlas / You. Topics open in a bottom sheet. Tests hide the chrome.
      ===================================================================== */
   const needsLearn = (tid, c) => { const s = peek(tid, c); return c !== 'World' && !s.done && !s.tests && !(s.left && s.left.length) && !s.lg && !s.sk; };
@@ -713,19 +735,45 @@
     return `<a class="tc ${gold ? 'gold' : ''}" href="#t-${T.id}" data-tid="${T.id}">${pic(T === nt ? `<i class="tc-tag">${first ? 'Start here' : 'Next up'}</i>` : '')}<span class="tc-b"><b>${esc(T.name)}</b><small>${esc(T.blurb)}</small><span class="tc-m"><span class="lm-bar"><i style="width:${gold ? 100 : n / tot * 100}%"></i></span><em>${st}</em></span></span></a>`;
   }
   const pillHTML = (act, cls) => `<a class="dv-pill ${cls}" href="${act.href}"><span class="dv-play" aria-hidden="true">▶</span><span class="dv-pt"><b>${esc(act.label)}</b><small>${esc(act.sub)}</small></span><span aria-hidden="true">→</span></a>`;
-  function pageHome(a) {
-    app = a; document.title = 'Turtlas: learn the world, visually';
-    const act = nextAction(), first = isFirst();
-    /* the globe greets new visitors; anyone with progress goes straight to their levels */
-    const w = show(`${first ? `<section class="hero dv-hero">
+  function nodeHTML(T, i, nt, first) {
+    const n = nDone(T), tot = activeConts(T).length, gold = isGold(T), isNext = T === nt;
+    const started = Object.keys(P.t[T.id] || {}).some(c => peek(T.id, c).left || peek(T.id, c).done);
+    const stat = gold ? `★ ${esc(T.badge)}` : n ? `${n} of ${tot} sections` : started ? 'Started' : 'Not started';
+    const tag = gold ? '' : isNext ? `<span class="dv-tag">${first ? 'Start here' : 'Next'}</span>` : '';
+    return `<a class="dv-n ${i % 2 ? 'r' : 'l'} ${gold ? 'gold' : ''} ${isNext ? 'next' : ''}" href="#t-${T.id}" data-tid="${T.id}" aria-label="Step ${stepNo(T)} of ${LIVE.length}: ${esc(T.name)}. ${stat}${isNext ? '. ' + (first ? 'Start here' : 'Next up') : ''}"><span class="dv-shell">${shellSVG(T, 64)}</span><span class="dv-lab"><em>Step ${stepNo(T)}</em><b>${esc(T.name)}</b><small>${stat}</small>${tag}</span></a>`;
+  }
+  function zonesHTML(nt, first) {
+    let idx = 0;
+    return LEVELS.concat({id: -1, name: 'Coming next'}).map((L, k) => {
+      const live = liveOf(L), crit = ZC[k].map(([nm, x, y, w, o, fl]) => `<div class="crit" style="left:${x}%;top:${y}%;width:${w}%;opacity:${o}${fl ? ';transform:scaleX(-1)' : ''}">${SVGS[nm]}</div>`).join('');
+      const head = `<div class="dv-zh"><span class="dv-d">${ZONES[k][1]}</span><div><b>${L.name}</b><small>${ZONES[k][0]}</small></div>${dotsHTML(k + 1)}</div>`;
+      if (!live.length) {
+        const soon = TOPICS.filter(t => t.soon).map(t => esc(t.name)).join(', ');
+        return `<section class="dv-zone dv-floor" data-z="${k}" data-d="${ZONES[k][1]}" data-n="${ZONES[k][0]}">${head}${crit}<div class="dv-chest"><b>More dives are on the way</b><small>${soon}</small></div></section>`;
+      }
+      return `<section class="dv-zone" data-z="${k}" data-d="${ZONES[k][1]}" data-n="${ZONES[k][0]}">${head}${crit}<div class="dv-nodes">${live.map(T => nodeHTML(T, idx++, nt, first)).join('')}</div></section>`;
+    }).join('');
+  }
+  function pageDive(a) {
+    app = a; document.title = 'Your dive: Turtlas';
+    const nt = nextTopic(), act = nextAction(), first = isFirst(), gcount = LIVE.filter(isGold).length;
+    const head = first
+      ? ['Welcome', 'Start your dive', `${LIVE.length} short dives, from easy to expert. Begin with Countries. Everything is open and free.`]
+      : nt ? [`Step ${stepNo(nt)} of ${LIVE.length}`, 'Keep diving', `${gcount} of ${LIVE.length} shells golden. Next up: ${nt.name}.`]
+        : ['Every dive complete', 'All shells golden ★', 'Retake any dive to stay sharp, or look things up in the Atlas.'];
+    const w = show(`<section class="hero dv-hero">
         <div><div class="mascot">${NB.MASCOT || ''}</div><div class="banner">World’s best digital atlas</div><h1>Learn the world, <em>visually</em>.</h1>
           <p class="lead">Outlines, borders, capitals and more. Each one is a short game you can play in minutes, with progress that tells you what to practise next.</p>
-          <div class="cta"><a class="btn primary" href="#dvMain" id="dvGo">Choose your level ↓</a><a class="btn" href="#atlas">Browse the atlas</a></div></div>
-        <div class="hero-map" id="dvMap" role="img" aria-label="Animated map showing a country and its neighbours"><div class="hero-cap" id="dvCap"> </div></div></section>` : ''}
-      <div class="lm-main" id="dvMain"><div class="lm-top"><h1>Choose your level</h1>${act ? pillHTML(act, 'dv-pdesk') : ''}</div>
-      <div class="lm-grid">${LEVELS.map(L => levelTile(L, hereLevel())).join('')}</div>
-      ${act ? pillHTML(act, '') : ''}</div>`, 'dive lm');
-    const go = $('#dvGo', w); if (go) go.addEventListener('click', e => { e.preventDefault(); $('#dvMain', w).scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); });
+          <div class="cta"><a class="btn primary" href="#lmMain" id="dvGo">Choose your level ↓</a><a class="btn" href="#atlas">Browse the atlas</a></div></div>
+        <div class="hero-map" id="dvMap" role="img" aria-label="Animated map showing a country and its neighbours"><div class="hero-cap" id="dvCap"> </div></div></section>
+      <section class="lm-home" id="lmMain"><h2>Choose your level</h2><div class="lm-grid">${LEVELS.map(L => levelTile(L, hereLevel())).join('')}</div></section>
+      <div class="dv-main" id="dvMain"><div class="dv-hud" id="dvHud" aria-hidden="true"><span>0 m · ${ZONES[0][0]}</span></div>
+      <header class="dv-intro"><div class="eyebrow">${head[0]}</div><h1>${head[1]}</h1><p>${head[2]}</p>${stepBar()}
+        ${act ? pillHTML(act, 'dv-pdesk') : '<a class="dv-pill dv-pdesk" href="#atlas"><span class="dv-play" aria-hidden="true">🗺</span><span class="dv-pt"><b>Open the Atlas</b></span><span aria-hidden="true">→</span></a>'}
+        <a class="dv-atlas" href="#atlas">🗺️ <span>Prefer to look things up first? <u>Open the Atlas</u></span></a></header>
+      <div class="dv-body" id="dvBody"><svg class="dv-path" id="dvPath" aria-hidden="true"></svg>${zonesHTML(nt, first)}</div>
+      ${act ? pillHTML(act, '') : ''}</div>`, 'dive');
+    const go = $('#dvGo', w); if (go) go.addEventListener('click', e => { e.preventDefault(); $('#lmMain', w).scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); });
 
     /* the animated header: a country zooms in and its neighbours light up one by one */
     const hmTimers = []; let hmv = null;
@@ -752,7 +800,34 @@
       requestAnimationFrame(cycle);
     })();
 
-    return () => { hmTimers.forEach(t => { clearInterval(t); clearTimeout(t); }); if (hmv) { hmv.destroy(); hmv = null; } };
+    /* connector: a dotted line that flows from shell to shell */
+    const body = $('#dvBody', w), svg = $('#dvPath', w);
+    function drawPath() {
+      const br = body.getBoundingClientRect(), pts = $$('.dv-shell', w).map(s => { const r = s.getBoundingClientRect(); return [r.left - br.left + r.width / 2, r.top - br.top + r.height / 2]; });
+      const ch = $('.dv-chest', w); if (ch) { const r = ch.getBoundingClientRect(); pts.push([r.left - br.left + r.width / 2, r.top - br.top + 6]); }
+      if (pts.length < 2) return;
+      svg.setAttribute('viewBox', `0 0 ${br.width} ${br.height}`); svg.setAttribute('width', br.width); svg.setAttribute('height', br.height);
+      let d = `M${pts[0][0]} ${pts[0][1]}`;
+      for (let i = 1; i < pts.length; i++) { const [x1, y1] = pts[i - 1], [x2, y2] = pts[i], m = (y2 - y1) * .55; d += `C${x1} ${y1 + m} ${x2} ${y2 - m} ${x2} ${y2}`; }
+      svg.innerHTML = `<path d="${d}" fill="none" stroke="rgba(150,200,240,.3)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="1 11"/>`;
+    }
+    drawPath(); requestAnimationFrame(drawPath);
+    let ro = null; if (window.ResizeObserver) { ro = new ResizeObserver(() => drawPath()); ro.observe(body); }
+    if (D.fonts && D.fonts.ready) D.fonts.ready.then(drawPath);
+
+    /* depth readout follows the scroll */
+    const hud = $('#dvHud span', w), zones = $$('.dv-zone', w); let tick = false, lastZ = -1;
+    const hudBox = $('#dvHud', w);
+    const upd = () => { tick = false; const top = app.getBoundingClientRect().top; hudBox.classList.toggle('on', $('#dvMain', w).getBoundingClientRect().top - top < -80 && !$$('.dv-zh', w).some(z => { const t = z.getBoundingClientRect().top - top; return t > -28 && t < 62; })); const mid = app.getBoundingClientRect().top + app.clientHeight * .4; let z = zones[0]; zones.forEach(el => { if (el.getBoundingClientRect().top <= mid) z = el; }); const k = +z.dataset.z; if (k !== lastZ) { lastZ = k; hud.textContent = `${z.dataset.d} · ${z.dataset.n}`; } };
+    const onScroll = () => { if (!tick) { tick = true; requestAnimationFrame(upd); } };
+    app.addEventListener('scroll', onScroll, {passive: true}); upd();
+
+    /* nodes open the topic sheet in place (no page change, so your place is kept) */
+    $$('.dv-n', w).forEach(n => n.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); openSheet(n.dataset.tid, n); }));
+
+    const hs = history.state && history.state.sheet;
+    if (hs && TOP[hs] && !TOP[hs].soon) openSheet(hs, $(`.dv-n[data-tid="${hs}"]`, w), 'restore');
+    return () => { app.removeEventListener('scroll', onScroll); if (ro) ro.disconnect(); hmTimers.forEach(t => { clearInterval(t); clearTimeout(t); }); if (hmv) { hmv.destroy(); hmv = null; } closeSheet(true); };
   }
 
   /* ---------- one level: its topics as picture cards. #t-<topic> opens the topic sheet over its level ---------- */
@@ -773,7 +848,7 @@
 
   /* ---------- the topic sheet ---------- */
   let SH = null;
-  const levelHash = tid => '#lv-' + TOP[tid].lvl;
+  const levelHash = tid => /^#lv-/.test(location.hash) || /^#t-/.test(location.hash) ? '#lv-' + TOP[tid].lvl : '#home';
   function contRowsHTML(T) {
     const tid = T.id, conts = activeConts(T), nextC = conts.find(c => !contDone(T, c)), anyStarted = conts.some(c => peek(tid, c).left || peek(tid, c).done);
     return REGS.map(c => {
@@ -844,7 +919,7 @@
   function settingsHTML() {
     const S2 = getSet(), seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button data-k="${k}" data-v="${v}" aria-pressed="${String(S2[k]) === String(v)}">${l}</button>`).join('')}</div>`;
     return `<div class="setc"><div class="setr"><div><b>Theme</b><p>Ocean adds a faint depth tint. Neon classic is the original look.</p></div>${seg('theme', [['ocean', 'Ocean'], ['neon', 'Neon classic']])}</div>
-      <div class="setr"><div><b>Sea creatures</b><p>Faint silhouettes on the level pages.</p></div>${seg('crit', [[true, 'On'], [false, 'Off']])}</div>
+      <div class="setr"><div><b>Sea creatures</b><p>Faint silhouettes on the dive.</p></div>${seg('crit', [[true, 'On'], [false, 'Off']])}</div>
       <div class="setr"><div><b>Reduce motion</b><p>Calmer animations.</p></div>${seg('rm', [[true, 'On'], [false, 'Off']])}</div></div>`;
   }
   function pageYou(a) {
@@ -888,7 +963,7 @@
   const ready = fn => (a, spec) => { if (!INC.length) buildLookups(); S = null; return fn(a, spec); };
   const LIVEIDS = 'countries|flags|find|capitals|territories|outlines';
   const routes = [
-    [/^(home)?$/, ready(a => pageHome(a)), 'home'],
+    [/^(home)?$/, ready(a => pageDive(a)), 'home'],
     [/^lv-([0-9])$/, ready((a, n) => pageLevelMap(a, +n)), 'home'],
     [/^learn$/, ready(() => go('#home')), 'home'],
     [/^(?:progress|settings)$/, ready(() => go('#you')), 'you'],
