@@ -440,3 +440,46 @@ form.ac-add .btn{flex:none}
 .meet small{display:block;margin-top:6px;color:var(--mute);font-size:14px;line-height:1.5}
 .lrn .btn.big{width:100%}
 @media(min-width:760px){.mcg{grid-template-columns:1fr 1fr}}
+
+/* =====================  THE LEVEL MAP (home) and level pages  ===================== */
+.wrap.lm{display:flex;flex-direction:column;min-height:100%;box-sizing:border-box}
+.lm-main{flex:1;display:flex;flex-direction:column;scroll-margin-top:12px}
+.lm-top{display:flex;align-items:center;justify-content:space-between;gap:24px;margin:4px 0 14px}
+.lm-top h1{font-size:clamp(23px,4vw,36px);margin:0}
+.lm-top .dv-pill.dv-pdesk{margin:0;width:340px;flex:none}
+.lm-grid{display:grid;gap:12px}
+.lm-t{position:relative;display:block;min-height:128px;border:1px solid #2b4d72;border-radius:22px;overflow:hidden;background:var(--sea);color:#fff;text-decoration:none}
+.lm-t.here{border:3px solid #3dffa0}
+.lm-t:hover,a.tc:hover{border-color:#8dffc8}
+.lm-t:focus-visible,.tc:focus-visible,.lm-back:focus-visible{outline:3px solid #ffc83d;outline-offset:2px}
+.lm-p{position:absolute;top:0;bottom:0;right:0;width:60%;-webkit-mask-image:linear-gradient(90deg,transparent 10%,#000 44%);mask-image:linear-gradient(90deg,transparent 10%,#000 44%)}
+.lm-x{position:absolute;left:16px;top:0;bottom:0;width:52%;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.lm-x b{font:700 17px/1.2 var(--serif)}
+.lm-x span{font-size:13px;line-height:1.35}
+.lm-x small{font-size:13px;font-weight:700;color:#dbe6fb}
+.lm-t.here .lm-x small{color:#3dffa0}
+.lm-back{display:inline-flex;align-self:flex-start;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 12px;margin-bottom:12px;border-radius:13px;background:#143254;color:#eef3ff;font:700 14px var(--sans);text-decoration:none}
+.lm-back span{font-size:22px;line-height:1;margin-top:-3px}
+.lm-sum{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:#d5e2f5;margin-bottom:8px}
+.lm-sum b{color:#a3b6d4;white-space:nowrap}.lm-sum b.on{color:#3dffa0}
+.lm-bar{display:block;flex:1;height:6px;border-radius:9px;background:#274766;overflow:hidden}
+.wrap.lm>.lm-bar{flex:none;margin-bottom:16px}
+.lm-bar i{display:block;height:100%;background:#3dffa0}
+.tc-grid{display:grid;gap:12px;margin-bottom:14px}
+.tc{display:flex;flex-direction:column;border:1px solid #234464;border-radius:18px;overflow:hidden;background:#0c2440;color:#eef3ff;text-decoration:none}
+.tc-p{position:relative;display:block;height:148px}
+.tc.soon .tc-p{opacity:.5}
+.tc-tag{position:absolute;left:10px;top:10px;background:#3dffa0;color:#04210f;font:800 12px var(--sans);padding:4px 10px;border-radius:99px}
+.tc-b{display:flex;flex-direction:column;gap:3px;padding:12px 14px 14px;flex:1}
+.tc-b b{font:800 17px/1.2 var(--sans)}
+.tc-b small{font-size:13px;line-height:1.4;color:#a3b6d4}
+.tc-b em{font:600 12.5px var(--sans);color:#d5e2f5}
+.tc.soon em{color:#a3b6d4;margin-top:3px}
+.tc-m{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:6px}
+.tc.gold{border-color:#a87f1f}.tc.gold em{color:#ffc83d}.tc.gold .lm-bar i{background:#ffc83d}
+.wrap.lm .dv-pill:not(.dv-pdesk){margin-top:auto}
+@media(max-width:759px){.tc-grid:not(.n1):not(.n2){grid-template-columns:repeat(2,minmax(0,1fr))}.tc-grid:not(.n1):not(.n2) .tc-p{height:92px}.tc-grid:not(.n1):not(.n2) .tc-b{padding:10px 11px 12px}.tc-grid:not(.n1):not(.n2) .tc-b b{font-size:15px}.tc-grid:not(.n1):not(.n2) .tc-m .lm-bar{display:none}}
+@media(min-width:760px){.lm-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.lm-t{min-height:clamp(180px,31vh,262px)}.lm-p{width:68%}.lm-x{left:24px;width:46%;gap:6px}.lm-x b{font-size:23px}.lm-x span{font-size:15px}.tc-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.tc-p{height:clamp(200px,36vh,290px)}}
+/* the swimming turtle would sit on top of the Continue button on phones */
+@media(max-width:899px){body:has(.wrap.lm) .swimmer{display:none}}
+@media(min-width:900px){.wrap.lm .dv-pill:not(.dv-pdesk){display:none}.tc-grid.n3,.tc-grid.n5,.tc-grid.n6{grid-template-columns:repeat(3,minmax(0,1fr))}.tc-grid.n4,.tc-grid.n7,.tc-grid.n8{grid-template-columns:repeat(4,minmax(0,1fr))}.tc-grid:not(.n1):not(.n2) .tc-p{height:170px}}

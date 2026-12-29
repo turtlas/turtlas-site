@@ -10,11 +10,10 @@
 
   /* ---------- the ladder ---------- */
   const LEVELS = [
-    {id: 0, name: 'Beginner', line: 'Start here. Names and flags.'},
-    {id: 1, name: 'Intermediate', line: 'Find places and learn capitals.'},
-    {id: 2, name: 'Advanced', line: 'Beyond the 197 countries.'},
-    {id: 3, name: 'Pro', line: 'Recognise a country by its shape alone.'},
-    {id: 4, name: 'Master', line: 'The deep facts.'}
+    {id: 0, name: 'Beginner', line: 'Names and flags'},
+    {id: 1, name: 'Intermediate', line: 'Places and capitals'},
+    {id: 2, name: 'Advanced', line: 'Islands and territories'},
+    {id: 3, name: 'Mastery', line: 'Shapes and deep facts'}
   ];
   const TOPICS = [
     {id: 'countries', lvl: 0, name: 'Countries', blurb: 'See a country on the map, type its name.', how: 'type', show: 'map', pool: 'inc', noun: 'countries', badge: 'Globetrotter', ask: 'Which country is highlighted?'},
@@ -24,9 +23,9 @@
     {id: 'territories', lvl: 2, name: 'Territory flags', blurb: 'Flags of islands and territories.', how: 'type', show: 'flag', pool: 'terr', noun: 'flags', badge: 'Island Hopper', ask: 'Which territory has this flag?'},
     {id: 'rivers', lvl: 2, name: 'Rivers and mountains', blurb: 'Major rivers and ranges, by continent.', soon: 1},
     {id: 'outlines', lvl: 3, name: 'Outlines', blurb: 'A shape alone. Name the country.', how: 'type', show: 'outline', pool: 'inc', noun: 'outlines', badge: 'Cartographer', ask: 'Which country has this shape?'},
-    {id: 'neighbours', lvl: 4, name: 'Neighbours', blurb: 'Who borders whom.', soon: 1},
-    {id: 'languages', lvl: 4, name: 'Languages', blurb: 'The main language of every country.', soon: 1},
-    {id: 'currency', lvl: 4, name: 'Currencies', blurb: 'Money around the world.', soon: 1}
+    {id: 'neighbours', lvl: 3, name: 'Neighbours', blurb: 'Who borders whom.', soon: 1},
+    {id: 'languages', lvl: 3, name: 'Languages', blurb: 'The main language of every country.', soon: 1},
+    {id: 'currency', lvl: 3, name: 'Currencies', blurb: 'Money around the world.', soon: 1}
   ];
   const TOP = Object.fromEntries(TOPICS.map(t => [t.id, t]));
   const LIVE = TOPICS.filter(t => !t.soon);
@@ -225,7 +224,7 @@
   }
   const refHTML = () => `<a class="atlaslink" href="#atlas"><span class="ai">🗺️</span><div><b>Want to look things up first?</b><p>The Atlas has every country, flag, capital and outline to browse.</p></div><span class="ag">Open the Atlas →</span></a>`;
   const liveOf = L => TOPICS.filter(t => t.lvl === L.id && !t.soon);
-  const dotsHTML = k => '<span class="dots">' + '●'.repeat(k) + '<i>' + '●'.repeat(5 - k) + '</i></span>';
+  const dotsHTML = k => '<span class="dots">' + '●'.repeat(k) + '<i>' + '●'.repeat(LEVELS.length - k) + '</i></span>';
   function ringSVG(g, m, size) {
     const soon = !m, r = 24, span = 360 / Math.max(m, 1), gap = m > 1 ? 26 : 0, p = (ang) => [30 + r * Math.cos(ang * Math.PI / 180), 30 + r * Math.sin(ang * Math.PI / 180)];
     let segs = '';
@@ -592,7 +591,7 @@
       ? `<h1>Golden shell</h1><p class="lead">You earned the <b>${esc(T.badge)}</b> badge. Every one of ${poolOf(T, 'World').length} ${esc(T.noun)}, perfect.</p>`
       : `<h1>${esc(c)} is yours</h1><p class="lead">A perfect run. That section of the ${esc(T.name)} shell is filled.</p>`;
     const ntp = world ? LIVE.find(x => !isGold(x)) : null;
-    const nextBtn = world ? (ntp ? `<a class="btn primary big" href="#t-${ntp.id}">Next dive: ${esc(ntp.name)}<small>Step ${stepNo(ntp)} of ${LIVE.length}</small></a>` : `<a class="btn primary big" href="#home">Back to the dive<small>Every shell is golden</small></a>`) : nextC ? `<a class="btn primary big" href="${testHref(S.tid, nextC)}">Next: ${esc(nextC)}<small>${countTxt(T, nextC)}</small></a>` : `<a class="btn primary big" href="${testHref(S.tid, 'World')}">Take the world test<small>Go for the golden shell</small></a>`;
+    const nextBtn = world ? (ntp ? `<a class="btn primary big" href="#t-${ntp.id}">Next dive: ${esc(ntp.name)}<small>Step ${stepNo(ntp)} of ${LIVE.length}</small></a>` : `<a class="btn primary big" href="#home">Back to the levels<small>Every shell is golden</small></a>`) : nextC ? `<a class="btn primary big" href="${testHref(S.tid, nextC)}">Next: ${esc(nextC)}<small>${countTxt(T, nextC)}</small></a>` : `<a class="btn primary big" href="${testHref(S.tid, 'World')}">Take the world test<small>Go for the golden shell</small></a>`;
     show(`<div class="res cele ${world ? 'goldcele' : ''}"><div class="tshell">${shellSVG(T, world ? 260 : 220, {pop: world ? null : c})}</div>${body}${nextBtn}<a class="btn" href="#t-${S.tid}">Back to ${esc(T.name)}</a></div>`);
     S = null;
   }
@@ -671,7 +670,7 @@
   }
 
   /* =====================================================================
-     THE DIVE: the journey is the home screen (concept B)
+     THE LEVEL MAP: a picture per level is the home screen, topics sit inside each level
      Dive (home) / Atlas / You. Topics open in a bottom sheet. Tests hide the chrome.
      ===================================================================== */
   const needsLearn = (tid, c) => { const s = peek(tid, c); return c !== 'World' && !s.done && !s.tests && !(s.left && s.left.length) && !s.lg && !s.sk; };
@@ -697,45 +696,36 @@
     [['ANGLER', 4, 24, 28, .1, 0], ['JELLY', 84, 56, 8, .07, 0]],
     [['WRECK', 3, 16, 42, .13, 0], ['CHEST', 72, 34, 22, .2, 0]]
   ];
-  function nodeHTML(T, i, nt, first) {
-    const n = nDone(T), tot = activeConts(T).length, gold = isGold(T), isNext = T === nt;
-    const started = Object.keys(P.t[T.id] || {}).some(c => peek(T.id, c).left || peek(T.id, c).done);
-    const stat = gold ? `★ ${esc(T.badge)}` : n ? `${n} of ${tot} sections` : started ? 'Started' : 'Not started';
-    const tag = gold ? '' : isNext ? `<span class="dv-tag">${first ? 'Start here' : 'Next'}</span>` : '';
-    return `<a class="dv-n ${i % 2 ? 'r' : 'l'} ${gold ? 'gold' : ''} ${isNext ? 'next' : ''}" href="#t-${T.id}" data-tid="${T.id}" aria-label="Step ${stepNo(T)} of ${LIVE.length}: ${esc(T.name)}. ${stat}${isNext ? '. ' + (first ? 'Start here' : 'Next up') : ''}"><span class="dv-shell">${shellSVG(T, 64)}</span><span class="dv-lab"><em>Step ${stepNo(T)}</em><b>${esc(T.name)}</b><small>${stat}</small>${tag}</span></a>`;
+  /* ---------- the level map: one picture per level, then the topics inside it ---------- */
+  const ART = window.LEVEL_ART || {sea: [], hero: [], topic: {}};
+  const levelSum = L => { const live = liveOf(L); return {live, all: TOPICS.filter(t => t.lvl === L.id), done: live.reduce((x, T) => x + nDone(T), 0), tot: live.reduce((x, T) => x + activeConts(T).length, 0), gold: live.length > 0 && live.every(isGold)}; };
+  const levelTxt = v => v.gold ? 'All golden ★' : v.done ? `${v.done} of ${v.tot} sections` : 'Not started';
+  const startedT = T => Object.keys(P.t[T.id] || {}).some(c => peek(T.id, c).left || peek(T.id, c).done);
+  function levelTile(L, here) {
+    const v = levelSum(L), n = v.all.length;
+    return `<a class="lm-t ${L.id === here ? 'here' : ''}" href="#lv-${L.id}" style="--sea:${ART.sea[L.id] || '#0d2a4a'}"><span class="lm-p">${ART.hero[L.id] || ''}</span><span class="lm-x"><b>${esc(L.name)}</b><span>${esc(L.line)}</span><small>${n} ${n === 1 ? 'topic' : 'topics'}${v.done || v.gold ? ' · ' + levelTxt(v) : ''}</small></span></a>`;
   }
-  function zonesHTML(nt, first) {
-    let idx = 0;
-    return LEVELS.map((L, k) => {
-      const live = liveOf(L), crit = ZC[k].map(([nm, x, y, w, o, fl]) => `<div class="crit" style="left:${x}%;top:${y}%;width:${w}%;opacity:${o}${fl ? ';transform:scaleX(-1)' : ''}">${SVGS[nm]}</div>`).join('');
-      const head = `<div class="dv-zh"><span class="dv-d">${ZONES[k][1]}</span><div><b>${L.name}</b><small>${ZONES[k][0]}</small></div>${dotsHTML(k + 1)}</div>`;
-      if (!live.length) {
-        const soon = TOPICS.filter(t => t.soon).map(t => esc(t.name)).join(', ');
-        return `<section class="dv-zone dv-floor" data-z="${k}" data-d="${ZONES[k][1]}" data-n="${ZONES[k][0]}">${head}${crit}<div class="dv-chest"><b>More dives are on the way</b><small>${soon}</small></div></section>`;
-      }
-      return `<section class="dv-zone" data-z="${k}" data-d="${ZONES[k][1]}" data-n="${ZONES[k][0]}">${head}${crit}<div class="dv-nodes">${live.map(T => nodeHTML(T, idx++, nt, first)).join('')}</div></section>`;
-    }).join('');
+  function topicCard(T, nt, first) {
+    const pic = tag => `<span class="tc-p">${ART.topic[T.id] || ''}${tag}</span>`;
+    if (T.soon) return `<div class="tc soon">${pic('')}<span class="tc-b"><b>${esc(T.name)}</b><small>${esc(T.blurb)}</small><em>Coming soon</em></span></div>`;
+    const n = nDone(T), tot = activeConts(T).length, gold = isGold(T);
+    const st = gold ? `★ ${esc(T.badge)}` : n ? `${n} of ${tot} sections` : startedT(T) ? 'Started' : 'Not started';
+    return `<a class="tc ${gold ? 'gold' : ''}" href="#t-${T.id}" data-tid="${T.id}">${pic(T === nt ? `<i class="tc-tag">${first ? 'Start here' : 'Next up'}</i>` : '')}<span class="tc-b"><b>${esc(T.name)}</b><small>${esc(T.blurb)}</small><span class="tc-m"><span class="lm-bar"><i style="width:${gold ? 100 : n / tot * 100}%"></i></span><em>${st}</em></span></span></a>`;
   }
   const pillHTML = (act, cls) => `<a class="dv-pill ${cls}" href="${act.href}"><span class="dv-play" aria-hidden="true">▶</span><span class="dv-pt"><b>${esc(act.label)}</b><small>${esc(act.sub)}</small></span><span aria-hidden="true">→</span></a>`;
-  function pageDive(a, openTid) {
-    app = a; document.title = 'Your dive: Turtlas';
-    const nt = nextTopic(), act = nextAction(), first = isFirst(), gcount = LIVE.filter(isGold).length;
-    const head = first
-      ? ['Welcome', 'Start your dive', `${LIVE.length} short dives, from easy to expert. Begin with Countries. Everything is open and free.`]
-      : nt ? [`Step ${stepNo(nt)} of ${LIVE.length}`, 'Keep diving', `${gcount} of ${LIVE.length} shells golden. Next up: ${nt.name}.`]
-        : ['Every dive complete', 'All shells golden ★', 'Retake any dive to stay sharp, or look things up in the Atlas.'];
-    const w = show(`<section class="hero dv-hero">
+  function pageHome(a) {
+    app = a; document.title = 'Turtlas: learn the world, visually';
+    const act = nextAction(), first = isFirst();
+    /* the globe greets new visitors; anyone with progress goes straight to their levels */
+    const w = show(`${first ? `<section class="hero dv-hero">
         <div><div class="mascot">${NB.MASCOT || ''}</div><div class="banner">World’s best digital atlas</div><h1>Learn the world, <em>visually</em>.</h1>
           <p class="lead">Outlines, borders, capitals and more. Each one is a short game you can play in minutes, with progress that tells you what to practise next.</p>
-          <div class="cta"><a class="btn primary" href="#dvMain" id="dvGo">Choose a topic ↓</a><a class="btn" href="#atlas">Browse the atlas</a></div></div>
-        <div class="hero-map" id="dvMap" role="img" aria-label="Animated map showing a country and its neighbours"><div class="hero-cap" id="dvCap"> </div></div></section>
-      <div class="dv-main" id="dvMain"><div class="dv-hud" id="dvHud" aria-hidden="true"><span>0 m · ${ZONES[0][0]}</span></div>
-      <header class="dv-intro"><div class="eyebrow">${head[0]}</div><h1>${head[1]}</h1><p>${head[2]}</p>${stepBar()}
-        ${act ? pillHTML(act, 'dv-pdesk') : '<a class="dv-pill dv-pdesk" href="#atlas"><span class="dv-play" aria-hidden="true">🗺</span><span class="dv-pt"><b>Open the Atlas</b></span><span aria-hidden="true">→</span></a>'}
-        <a class="dv-atlas" href="#atlas">🗺️ <span>Prefer to look things up first? <u>Open the Atlas</u></span></a></header>
-      <div class="dv-body" id="dvBody"><svg class="dv-path" id="dvPath" aria-hidden="true"></svg>${zonesHTML(nt, first)}</div>
-      ${act ? pillHTML(act, '') : ''}</div>`, 'dive');
-    const go = $('#dvGo', w); if (go) go.addEventListener('click', e => { e.preventDefault(); $('#dvMain', w).scrollIntoView({behavior: 'smooth'}); });
+          <div class="cta"><a class="btn primary" href="#dvMain" id="dvGo">Choose your level ↓</a><a class="btn" href="#atlas">Browse the atlas</a></div></div>
+        <div class="hero-map" id="dvMap" role="img" aria-label="Animated map showing a country and its neighbours"><div class="hero-cap" id="dvCap"> </div></div></section>` : ''}
+      <div class="lm-main" id="dvMain"><div class="lm-top"><h1>Choose your level</h1>${act ? pillHTML(act, 'dv-pdesk') : ''}</div>
+      <div class="lm-grid">${LEVELS.map(L => levelTile(L, hereLevel())).join('')}</div>
+      ${act ? pillHTML(act, '') : ''}</div>`, 'dive lm');
+    const go = $('#dvGo', w); if (go) go.addEventListener('click', e => { e.preventDefault(); $('#dvMain', w).scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); });
 
     /* the animated header: a country zooms in and its neighbours light up one by one */
     const hmTimers = []; let hmv = null;
@@ -762,42 +752,28 @@
       requestAnimationFrame(cycle);
     })();
 
-    /* connector: a dotted line that flows from shell to shell */
-    const body = $('#dvBody', w), svg = $('#dvPath', w);
-    function drawPath() {
-      const br = body.getBoundingClientRect(), pts = $$('.dv-shell', w).map(s => { const r = s.getBoundingClientRect(); return [r.left - br.left + r.width / 2, r.top - br.top + r.height / 2]; });
-      const ch = $('.dv-chest', w); if (ch) { const r = ch.getBoundingClientRect(); pts.push([r.left - br.left + r.width / 2, r.top - br.top + 6]); }
-      if (pts.length < 2) return;
-      svg.setAttribute('viewBox', `0 0 ${br.width} ${br.height}`); svg.setAttribute('width', br.width); svg.setAttribute('height', br.height);
-      let d = `M${pts[0][0]} ${pts[0][1]}`;
-      for (let i = 1; i < pts.length; i++) { const [x1, y1] = pts[i - 1], [x2, y2] = pts[i], m = (y2 - y1) * .55; d += `C${x1} ${y1 + m} ${x2} ${y2 - m} ${x2} ${y2}`; }
-      svg.innerHTML = `<path d="${d}" fill="none" stroke="rgba(150,200,240,.3)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="1 11"/>`;
-    }
-    drawPath(); requestAnimationFrame(drawPath);
-    let ro = null; if (window.ResizeObserver) { ro = new ResizeObserver(() => drawPath()); ro.observe(body); }
-    if (D.fonts && D.fonts.ready) D.fonts.ready.then(drawPath);
+    return () => { hmTimers.forEach(t => { clearInterval(t); clearTimeout(t); }); if (hmv) { hmv.destroy(); hmv = null; } };
+  }
 
-    /* depth readout follows the scroll */
-    const hud = $('#dvHud span', w), zones = $$('.dv-zone', w); let tick = false, lastZ = -1;
-    const hudBox = $('#dvHud', w);
-    const upd = () => { tick = false; const top = app.getBoundingClientRect().top; hudBox.classList.toggle('on', $('#dvMain', w).getBoundingClientRect().top - top < -80 && !$$('.dv-zh', w).some(z => { const t = z.getBoundingClientRect().top - top; return t > -28 && t < 62; })); const mid = app.getBoundingClientRect().top + app.clientHeight * .4; let z = zones[0]; zones.forEach(el => { if (el.getBoundingClientRect().top <= mid) z = el; }); const k = +z.dataset.z; if (k !== lastZ) { lastZ = k; hud.textContent = `${z.dataset.d} · ${z.dataset.n}`; } };
-    const onScroll = () => { if (!tick) { tick = true; requestAnimationFrame(upd); } };
-    app.addEventListener('scroll', onScroll, {passive: true}); upd();
-
-    /* nodes open the topic sheet in place (no page change, so your place is kept) */
-    $$('.dv-n', w).forEach(n => n.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); openSheet(n.dataset.tid, n); }));
-
-    /* a returning diver lands on their next stop; a new one starts at the surface */
-    const want = openTid || null;
-    const tn = want && $(`.dv-n[data-tid="${want}"]`, w);
-    if (tn) { tn.scrollIntoView({block: 'center'}); upd(); }
-    const hs = history.state && history.state.sheet;
-    if (openTid) openSheet(openTid, tn, 'replace'); else if (hs && TOP[hs] && !TOP[hs].soon) openSheet(hs, $(`.dv-n[data-tid="${hs}"]`, w), 'restore');
-    return () => { app.removeEventListener('scroll', onScroll); if (ro) ro.disconnect(); hmTimers.forEach(t => { clearInterval(t); clearTimeout(t); }); if (hmv) { hmv.destroy(); hmv = null; } closeSheet(true); };
+  /* ---------- one level: its topics as picture cards. #t-<topic> opens the topic sheet over its level ---------- */
+  function pageLevelMap(a, n, openTid) {
+    const L = LEVELS[n]; if (!L) return go('#home');
+    app = a; document.title = L.name + ': Turtlas';
+    const v = levelSum(L), nt = nextTopic(), first = isFirst(), act = nextAction();
+    const w = show(`<a class="lm-back" href="#home"><span aria-hidden="true">‹</span>All levels</a>
+      <div class="lm-top"><h1>${esc(L.name)}</h1>${act ? pillHTML(act, 'dv-pdesk') : ''}</div>
+      <div class="lm-sum"><span>${esc(L.line)}</span><b class="${v.done ? 'on' : ''}">${levelTxt(v)}</b></div><div class="lm-bar"><i style="width:${v.tot ? v.done / v.tot * 100 : 0}%"></i></div>
+      <div class="tc-grid n${v.all.length}">${v.all.map(T => topicCard(T, nt, first)).join('')}</div>
+      ${act ? pillHTML(act, '') : ''}`, 'dive lm');
+    $$('.tc[data-tid]', w).forEach(c => c.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); openSheet(c.dataset.tid, c); }));
+    const card = id => $(`.tc[data-tid="${id}"]`, w), hs = history.state && history.state.sheet;
+    if (openTid) openSheet(openTid, card(openTid), 'replace'); else if (hs && TOP[hs] && !TOP[hs].soon && TOP[hs].lvl === n) openSheet(hs, card(hs), 'restore');
+    return () => closeSheet(true);
   }
 
   /* ---------- the topic sheet ---------- */
   let SH = null;
+  const levelHash = tid => '#lv-' + TOP[tid].lvl;
   function contRowsHTML(T) {
     const tid = T.id, conts = activeConts(T), nextC = conts.find(c => !contDone(T, c)), anyStarted = conts.some(c => peek(tid, c).left || peek(tid, c).done);
     return REGS.map(c => {
@@ -830,9 +806,9 @@
     const el = D.createElement('div'); el.className = 'dv-sw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'dvTitle'); el.innerHTML = sheetHTML(T);
     D.body.appendChild(el);
     SH = {el, tid, opener, pushed: false};
-    if (how === 'replace') history.replaceState({sheet: tid}, '', '#home');
+    if (how === 'replace') history.replaceState({sheet: tid}, '', levelHash(tid));
     else if (how === 'restore') { SH.pushed = true; }
-    else { history.pushState({sheet: tid}, '', location.pathname + location.search + '#home'); SH.pushed = true; }
+    else { history.pushState({sheet: tid}, '', location.pathname + location.search + levelHash(tid)); SH.pushed = true; }
     requestAnimationFrame(() => el.classList.add('open'));
     const x = $('.dv-x', el); x.focus({preventScroll: true});
     el.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeSheet(); });
@@ -851,11 +827,11 @@
     grab.addEventListener('pointerup', end); grab.addEventListener('pointercancel', end);
   }
   function closeSheet(silent) {
-    if (!SH) return; const {el, opener, pushed} = SH; SH = null;
+    if (!SH) return; const {el, tid, opener, pushed} = SH; SH = null;
     const gone = () => { el.remove(); };
     if (silent) { gone(); return; }
     el.classList.remove('open'); setTimeout(gone, 220);
-    if (pushed && history.state && history.state.sheet) history.back(); else if (history.state && history.state.sheet) history.replaceState(null, '', '#home');
+    if (pushed && history.state && history.state.sheet) history.back(); else if (history.state && history.state.sheet) history.replaceState(null, '', levelHash(tid));
     if (opener && opener.focus) opener.focus({preventScroll: true});
   }
   window.addEventListener('popstate', e => { if (SH && !(e.state && e.state.sheet)) closeSheet(true); });
@@ -868,7 +844,7 @@
   function settingsHTML() {
     const S2 = getSet(), seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button data-k="${k}" data-v="${v}" aria-pressed="${String(S2[k]) === String(v)}">${l}</button>`).join('')}</div>`;
     return `<div class="setc"><div class="setr"><div><b>Theme</b><p>Ocean adds a faint depth tint. Neon classic is the original look.</p></div>${seg('theme', [['ocean', 'Ocean'], ['neon', 'Neon classic']])}</div>
-      <div class="setr"><div><b>Sea creatures</b><p>Faint silhouettes on the dive.</p></div>${seg('crit', [[true, 'On'], [false, 'Off']])}</div>
+      <div class="setr"><div><b>Sea creatures</b><p>Faint silhouettes on the level pages.</p></div>${seg('crit', [[true, 'On'], [false, 'Off']])}</div>
       <div class="setr"><div><b>Reduce motion</b><p>Calmer animations.</p></div>${seg('rm', [[true, 'On'], [false, 'Off']])}</div></div>`;
   }
   function pageYou(a) {
@@ -912,12 +888,13 @@
   const ready = fn => (a, spec) => { if (!INC.length) buildLookups(); S = null; return fn(a, spec); };
   const LIVEIDS = 'countries|flags|find|capitals|territories|outlines';
   const routes = [
-    [/^(home)?$/, ready(a => pageDive(a)), 'home'],
-    [/^(?:learn|lv-[0-4])$/, ready(() => go('#home')), 'home'],
+    [/^(home)?$/, ready(a => pageHome(a)), 'home'],
+    [/^lv-([0-9])$/, ready((a, n) => pageLevelMap(a, +n)), 'home'],
+    [/^learn$/, ready(() => go('#home')), 'home'],
     [/^(?:progress|settings)$/, ready(() => go('#you')), 'you'],
     [/^you$/, ready(a => pageYou(a)), 'you'],
     [/^dev$/, ready(a => pageDev(a)), 'you'],
-    [new RegExp('^t-(' + LIVEIDS + ')$'), ready((a, id) => pageDive(a, id)), 'home'],
+    [new RegExp('^t-(' + LIVEIDS + ')$'), ready((a, id) => pageLevelMap(a, TOP[id].lvl, id)), 'home'],
     [/^t-[a-z]+$/, ready(() => go('#home')), 'home'],
     [/^add-([a-z0-9_]{3,20})$/, ready((a, n) => window.ACCT ? ACCT.pageAdd(a, n) : go('#home')), 'you'],
     [new RegExp('^cal-(' + LIVEIDS + ')$'), ready((a, id) => pageCal(a, id)), 'home'],
