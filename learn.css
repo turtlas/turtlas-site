@@ -486,3 +486,32 @@ form.ac-add .btn{flex:none}
 /* the level map as a section of the home page, between the banner and the dive */
 .lm-home{margin:8px 0 44px;scroll-margin-top:12px}
 .lm-home h2{font-size:clamp(23px,4vw,36px);margin:0 0 14px}
+
+/* =====  after each five: meet more or check yourself  ===== */
+.hub .hubbar{max-width:320px;margin:6px auto 14px}
+.hub .sh{margin:22px 0 4px;text-align:center}
+.chkrow{margin-top:12px;text-align:left}
+.chkrow>b{display:block;font:700 14px var(--sans);color:#d5e2f5;margin-bottom:6px}
+.chkrow>div{display:flex;gap:10px}
+.chk{flex:1;min-height:58px;padding:9px 12px;border-radius:14px;border:1.5px solid #2c4a78;background:#0c2440;color:#eef3ff;font:700 16px var(--sans);cursor:pointer}
+.chk small{display:block;margin-top:2px;font:500 12.5px var(--sans);color:#a3b6d4}
+.chk:hover{border-color:#3dffa0}.chk.ok{border-color:#1f8a56;background:#0e3329}
+.chk:focus-visible{outline:3px solid #ffc83d;outline-offset:2px}
+.hublinks{display:flex;justify-content:center;gap:22px;margin:14px 0 8px}
+.hublinks button,.hublinks a{min-height:44px;display:inline-flex;align-items:center;background:none;border:0;padding:0 6px;color:#a9c4e8;font:600 14px var(--sans);text-decoration:underline;cursor:pointer}
+.tsay{display:flex;align-items:center;justify-content:center;gap:14px;margin:8px auto 12px;max-width:460px;text-align:left}
+.tsm{flex:none;width:84px;animation:tsbob 1s ease-in-out 3}.tsm svg{width:100%;height:auto;display:block}
+.tsay p{position:relative;margin:0;padding:12px 16px;border-radius:16px;background:#eef3ff;color:#0b1a30;font:500 16px/1.4 var(--sans)}
+.tsay p::before{content:"";position:absolute;left:-8px;top:50%;margin-top:-8px;border:8px solid transparent;border-right-color:#eef3ff;border-left:0}
+@keyframes tsbob{50%{transform:translateY(-8px) rotate(-4deg)}}
+.typo .sp{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:baseline;margin-top:8px;font:700 19px var(--sans);color:#eef3ff}
+.typo .sp small{font:500 13px var(--sans);color:#a3b6d4}
+.typo s{color:#ff9d9d;text-decoration-thickness:2px}.typo mark{background:#ffc83d;color:#2a1c00;border-radius:3px;padding:0 1px}
+/* shell parts: bronze, silver, gold */
+.shell .w-turn{fill:#252d4d;stroke:none;animation:turn 1.3s ease-in .8s both;pointer-events:none}
+@keyframes turn{0%{opacity:1}35%{fill:#fff;opacity:1}100%{fill:#fff;opacity:0}}
+/* the big cheer */
+.cheer{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:90}
+.cheer i{position:absolute;top:-30px;width:9px;height:14px;border-radius:2px;font-style:normal;animation:cheer 3s cubic-bezier(.3,.2,.6,1) both}
+.cheer i.em{width:auto;height:auto;font-size:26px}
+@keyframes cheer{0%{transform:none;opacity:1}85%{opacity:1}100%{transform:translate(var(--x),105vh) rotate(var(--r));opacity:0}}

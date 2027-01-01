@@ -63,6 +63,9 @@
   const nDone = T => activeConts(T).filter(c => contDone(T, c)).length;
   const allDone = T => nDone(T) === activeConts(T).length;
   const isGold = T => !!P.gold[T.id];
+  /* each part of the shell: 1 bronze (picked every one), 2 silver (typed every one, typos allowed), 3 gold (the full test, exact) */
+  const TN = ['', 'Bronze', 'Silver', 'Gold'];
+  const hiOf = (T, c) => { const s = peek(T.id, c); return s.done ? 3 : s.v && s.v.done ? 2 : s.b && s.b.done ? 1 : 0; };
 
   /* ---------- answer checking: exact only, no spell-fixing ---------- */
   function judge(T, item, val) {
@@ -76,6 +79,38 @@
     return set.has(item) ? 'ok' : 'wrong';
   }
 
+
+  /* Small spelling slips are accepted when you check yourself (not in the gold test), unless the word is closer to another place. */
+  function editDist(a, b) {
+    const d = Array.from({length: a.length + 1}, (_, i) => [i]); for (let j = 0; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+    return d[a.length][b.length];
+  }
+  function typoOf(T, item, val) {
+    const k = NB.norm(val || ''), m = ent(item).meta, cap = T.ans === 'cap'; if (k.length < 3) return null;
+    const raw = cap ? (m.caps || [m.cap]).filter(Boolean) : [label(item), m.n, ...(m.alt || [])].filter(Boolean);
+    const mine = new Map(raw.slice().reverse().map(x => [NB.norm(x), x]));
+    if (!cap) NAMES.forEach((set, key) => { if (set.has(item) && !mine.has(key) && key.length > 3) mine.set(key, key); });
+    let best = null, d = 99; mine.forEach((txt, key) => { const x = editDist(k, key); if (x < d) { d = x; best = [key, txt]; } });
+    if (!best || d > (best[0].length < 4 ? 0 : best[0].length < 6 ? 1 : best[0].length < 9 ? 2 : 3)) return null;
+    for (const key of cap ? CAPS : NAMES.keys()) if (!mine.has(key) && !(NAMES.get(key) && !cap && NAMES.get(key).has(item)) && editDist(k, key) < d) return null;
+    return best[1];
+  }
+  /* the two spellings side by side: extra letters struck out, missing letters lit up */
+  function spellDiff(typed, right) {
+    const a = [...typed.trim()], b = [...right], eq = (x, y) => NB.norm(x) === NB.norm(y) && (NB.norm(x) !== '' || x === y), L = Array.from({length: a.length + 1}, () => Array(b.length + 1).fill(0));
+    for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) L[i][j] = eq(a[i], b[j]) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    let i = 0, j = 0, x = '', y = '';
+    while (i < a.length || j < b.length) {
+      if (i < a.length && j < b.length && eq(a[i], b[j])) { x += esc(a[i++]); y += esc(b[j++]); }
+      else if (j >= b.length || (i < a.length && L[i + 1][j] >= L[i][j + 1])) x += `<s>${esc(a[i++])}</s>`;
+      else y += `<mark>${esc(b[j++])}</mark>`;
+    }
+    return [x, y];
+  }
 
   /* ---------- the turtle: top-down, solid icon style. One hexagon for the world, six cells filling the oval shell ---------- */
   const ICON = {countries: '🌍', flags: '🚩', find: '📍', capitals: '🏛️', territories: '🏝️', rivers: '🏞️', outlines: '🔷', neighbours: '🧭', languages: '🗣️', currency: '💱'};
@@ -100,8 +135,10 @@
   const HIND = 'M64 160C44 164 32 180 30 200C54 200 70 188 78 170Z';
   function shellSVG(T, size, state) {
     const id = 'g' + (++gid), conts = activeConts(T), gold = isGold(T), big = size >= 150;
-    const fill = cls => cls === 'w-gold' ? ` style="fill:url(#${id}g)"` : '';
+    const fill = cls => { const k = {'w-gold': 'g', 'w-t3': 'g', 'w-t2': 's', 'w-t1': 'b'}[cls]; return k ? ` style="fill:url(#${id}${k})"` : ''; };
     let o = `<defs><linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#d98a00"/></linearGradient>`
+      + `<linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d49a6a"/><stop offset=".55" stop-color="#a8683a"/><stop offset="1" stop-color="#744520"/></linearGradient>`
+      + `<linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef2f8"/><stop offset=".55" stop-color="#b3bfd0"/><stop offset="1" stop-color="#7b879c"/></linearGradient>`
       + `<mask id="${id}l" maskUnits="userSpaceOnUse" x="-20" y="-20" width="240" height="264"><rect x="-20" y="-20" width="240" height="264" fill="#fff"/><ellipse cx="100" cy="120" rx="76" ry="85" fill="#000"/></mask><mask id="${id}m" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="224"><rect width="200" height="224" fill="#fff"/><path d="${SHELL.rays}" stroke="#000" stroke-width="5" stroke-linecap="butt" fill="none"/></mask></defs>`;
     /* head, flippers and tail */
     o += `<g class="tb-g" mask="url(#${id}l)"><path class="tb" d="M100 8C115 8 122 24 119 42L81 42C78 24 85 8 100 8Z"/><ellipse class="eye" cx="92" cy="24" rx="2.6" ry="3.4"/><ellipse class="eye" cx="108" cy="24" rx="2.6" ry="3.4"/>`
@@ -111,10 +148,10 @@
     REGS.forEach(c => {
       const cell = SHELL.cells[CELLANG[c]], has = conts.includes(c), done = contDone(T, c), cst = peek(T.id, c);
       let cls = 'w-empty';
-      if (gold) cls = 'w-gold'; else if (!has) cls = 'w-none'; else if (done) cls = 'w-done'; else if (cst.left && cst.left.length) cls = 'w-prog';
+      if (gold) cls = 'w-gold'; else if (!has) cls = 'w-none'; else if (hiOf(T, c)) cls = 'w-t' + hiOf(T, c); else if ((cst.left && cst.left.length) || cst.lg) cls = 'w-prog';
       o += `<path class="sc ${cls}"${fill(cls)} d="${cell.d}"/>`;
-      if (state && state.pop === c) o += `<path class="w-pop" d="${cell.d}"/>`;
-      if (big) lab.push(`<text class="shl ${gold ? 'gd' : done ? 'on' : ''}" x="${cell.lx.toFixed(1)}" y="${(cell.ly + 3.4).toFixed(1)}">${ABBR[c]}</text>`);
+      if (state && state.pop === c) o += `<path class="w-turn" d="${cell.d}"/>`;
+      if (big) lab.push(`<text class="shl ${gold || done ? 'gd' : hiOf(T, c) ? 'on' : ''}" x="${cell.lx.toFixed(1)}" y="${(cell.ly + 3.4).toFixed(1)}">${ABBR[c]}</text>`);
     });
     o += '</g>';
     const ready = allDone(T), wc = gold ? 'w-gold' : ready ? 'w-ready' : 'w-empty';
@@ -195,9 +232,11 @@
   function statusOf(T, c) {
     const s = peek(T.id, c);
     if (!poolOf(T, c).length) return {t: 'None to learn', k: 'none'};
-    if (s.done) return {t: 'Perfect, shell filled', k: 'done'};
+    if (s.done) return {t: 'Gold, perfect test', k: 'done'};
     if (needsLearn(T.id, c)) return s.lg ? {t: learnTxt(T.id, c), k: 'prog'} : {t: 'Not started', k: 'new'};
+    if (hiOf(T, c)) return {t: TN[hiOf(T, c)] + ' earned, gold is next', k: 'prog'};
     if (s.left && s.left.length) return {t: `Practising, ${s.left.length} left`, k: 'prog'};
+    if (s.lg) return {t: `All ${poolOf(T, c).length} met`, k: 'prog'};
     return {t: 'Not started', k: 'new'};
   }
   const countTxt = (T, c) => { const n = poolOf(T, c).length; return `${n} ${n === 1 ? T.noun.replace(/ies$/, 'y').replace(/s$/, '') : T.noun}`; };
@@ -208,7 +247,7 @@
     const T = TOP[l.tid], s = peek(l.tid, l.cont), nm = l.cont === 'World' ? 'World' : l.cont;
     if (needsLearn(l.tid, l.cont)) return {T, text: `${T.name}, ${nm}`, sub: learnTxt(l.tid, l.cont), href: testHref(T.id, l.cont)};
     if (s.left && s.left.length) return {T, text: `${T.name}, ${nm}`, sub: `Practising, ${s.left.length} left`, href: `#p-${T.id}-${slug(l.cont)}`};
-    if (!s.done) return {T, text: `${T.name}, ${nm}`, sub: 'Take the test', href: testHref(T.id, l.cont)};
+    if (!s.done) return {T, text: `${T.name}, ${nm}`, sub: hiOf(T, l.cont) ? TN[hiOf(T, l.cont)] + ' earned, go for gold' : 'You met them all, now check yourself', href: testHref(T.id, l.cont)};
     const next = activeConts(T).find(c => !contDone(T, c));
     if (next) return {T, text: `${T.name}, ${next}`, sub: 'Next section', href: testHref(T.id, next)};
     if (allDone(T) && !isGold(T)) return {T, text: `${T.name}, the world test`, sub: 'Go for gold', href: testHref(T.id, 'World')};
@@ -219,7 +258,7 @@
   function featHTML(T) {
     if (T.soon) return `<div class="feat soon"><div class="feat-top"><div class="ic">${ICON[T.id] || '🧩'}</div><span class="badge soon">Soon</span></div><h3>${esc(T.name)}</h3><p>${esc(T.blurb)}</p></div>`;
     const n = nDone(T), tot = activeConts(T).length, gold = isGold(T);
-    const started = Object.keys(P.t[T.id] || {}).some(c => peek(T.id, c).left || peek(T.id, c).done);
+    const started = Object.keys(P.t[T.id] || {}).some(c => peek(T.id, c).left || peek(T.id, c).lg || peek(T.id, c).done);
     const st = gold ? `<span class="stt gold">★ ${esc(T.badge)}</span>` : n ? `<span class="stt on">${n} of ${tot} sections</span>` : started ? '<span class="stt on">Started</span>' : '<span class="stt">Not started</span>';
     const nt = nextTopic(), stt2 = (T === nt && !n && !started) ? '<span class="stt on">Start here</span>' : st;
     return `<a class="feat ${gold ? 'gold' : ''} ${T === nt ? 'next' : ''}" href="#t-${T.id}"><div class="stepn">Step ${stepNo(T)} of ${LIVE.length}</div><div class="feat-top"><div class="ic">${ICON[T.id] || '🧩'}</div><div class="shmini">${shellSVG(T, 50)}</div></div><h3>${esc(T.name)}</h3><p>${esc(T.blurb)}</p>${stt2}</a>`;
@@ -356,7 +395,7 @@
     <div class="tpg">
       <div class="card tcard"><div class="tshell">${shellSVG(T, 250)}</div><p class="cap">${gold ? '★ ' + esc(T.badge) : `${nDone(T)} of ${conts.length} sections filled`}</p><div class="legendrow"><span><i></i>to do</span><span><i class="d"></i>filled</span></div></div>
       <div>
-        <div class="how3"><span><b>1</b>Learn</span><span><b>2</b>Test</span><span><b>3</b>Practise misses</span></div>
+        <div class="how3"><span><b>1</b>Meet five</span><span><b>2</b>Check yourself</span><span><b>3</b>Turn the shell gold</span></div>
         <h3 class="sh" style="margin-top:0">Pick a continent</h3><div class="crows">${rows}</div>
         <a class="callink" href="#cal-${tid}">Not sure where to start? Find your strongest continent</a>
         <h3 class="sh">Then the whole world</h3><div class="crows">${world}</div>
@@ -421,7 +460,7 @@
     <div class="introp"><div class="tshell">${shellSVG(T, 170)}</div>
     <div class="eyebrow">${esc(T.name)}</div><h1 style="margin:4px 0 8px">${cont === 'World' ? 'The world test' : esc(cont)}</h1>
     <p class="lead" style="margin:0 auto">${n} ${esc(T.noun)}. ${how}</p>
-    <ul><li>The test shows every one once, with no hints.</li><li>Everything you miss goes to practice, where hints are free.</li><li>A perfect test run fills this part of the shell. Mistakes cost nothing.</li></ul>
+    <ul><li>The test shows every one once, with no hints.</li><li>Everything you miss goes to practice, where hints are free.</li><li>A perfect test run turns this part of the shell gold. Mistakes cost nothing.</li></ul>
     ${left ? `<div class="res"><a class="btn primary big" href="#p-${tid}-${slug(cont)}">Continue practising<small>${st.left.length} left to clear</small></a><a class="btn" href="#r-${tid}-${slug(cont)}">Retake the full test instead</a></div>` : `<div class="res"><a class="btn primary big" href="#r-${tid}-${slug(cont)}">${st.done ? 'Retake the test' : 'Start the test'}<small>${n} ${esc(T.noun)}</small></a></div>`}
     </div>`);
   }
@@ -444,9 +483,9 @@
     if (S.i >= S.queue.length) return S.learn ? learnAfterCheck() : endRound();
     const T = S.T, n = curItem(), e = ent(n);
     S.locked = false; S.hint = 0; S.sel = null;
-    $('#qph').textContent = S.phase === 'learn' ? (S.retried ? 'Once more' : `Group ${S.gi + 1} of ${S.groups.length}`) : S.phase === 'test' ? 'Test' : 'Practice, round ' + S.round;
+    $('#qph').textContent = S.learn ? S.qname : S.phase === 'test' ? 'Test' : 'Practice, round ' + S.round;
     $('#qn').textContent = `${S.i + 1} of ${S.queue.length}`;
-    $('#qbar').style.width = (S.learn ? (S.gi + S.i / S.queue.length * .5 + .5) / S.groups.length : S.i / S.queue.length) * 100 + '%';
+    $('#qbar').style.width = (S.i / S.queue.length) * 100 + '%';
     $('#qask').textContent = T.ask;
     $('#fb').innerHTML = '';
     const stage = $('#stage'), needMap = T.how === 'click' || T.show === 'map';
@@ -464,7 +503,7 @@
       if (T.how === 'click') bindClicks();
     }
     const inp = $('#qin'), tools = $('#qtools'); let t = '';
-    if (S.learn && T.how !== 'click') {
+    if (S.learn && S.mode === 'mc' && T.how !== 'click') {
       const opts = mcOptions(n);
       inp.innerHTML = `<div class="mcg" role="group" aria-label="Choose the answer">${opts.map(o => `<button type="button" class="mc" data-n="${esc(o)}">${esc(answerText(T, o))}</button>`).join('')}</div>`;
       $$('.mc', inp).forEach(b => b.onclick = () => { if (S.locked) return; const ok = b.dataset.n === n; b.classList.add(ok ? 'ok' : 'no'); if (!ok) $$('.mc', inp).forEach(x => { if (x.dataset.n === n) x.classList.add('ok'); }); $$('.mc', inp).forEach(x => x.disabled = true); resolve(ok, answerText(T, b.dataset.n)); });
@@ -479,7 +518,9 @@
     t += S.phase === 'practice' ? '<button id="qhint">Hint</button>' : '';
     t += S.learn ? '<button id="qskip">Show me the answer</button>' : '<button id="qskip">I do not know</button>';
     t += S.phase === 'test' ? '<button id="qstop">Stop and practise</button>' : '';
+    t += S.learn ? '<button id="qend">Stop here</button>' : '';
     tools.innerHTML = t;
+    const qe = $('#qend'); if (qe) qe.onclick = () => pageHub();
     const hb = $('#qhint'); if (hb) hb.onclick = hint;
     $('#qskip').onclick = () => { if (!S.locked) resolve(false, null); };
     const sp = $('#qstop'); if (sp) sp.onclick = () => { S.miss.push(...S.queue.slice(S.i)); endRound(true); };
@@ -517,15 +558,20 @@
   function submitType(v) {
     if (S.locked) return;
     const r = judge(S.T, curItem(), v);
+    if (S.learn && r === 'unk') { const fix = typoOf(S.T, curItem(), v); if (fix) return resolve(true, v, fix); }
     if (r === 'unk') return nudge();
     resolve(r === 'ok', v);
   }
-  function resolve(ok, given) {
+  function resolve(ok, given, fix) {
     S.locked = true;
     const T = S.T, n = curItem();
     if (T.how === 'click' || T.show === 'map') { mark(n, 'tg'); if (!ok && S.sel) mark(S.sel, 'bad'); }
     const ans = esc(answerText(T, n));
-    if (ok) {
+    if (ok && fix) {
+      S.ok++; const [x, y] = spellDiff(given, fix);
+      $('#fb').innerHTML = `<div class="fb good typo"><b class="g">Right, with a small typo.</b><span class="sp"><small>You typed</small><span>${x}</span><small>Spelling</small><span>${y}</span></span><button class="btn" id="qnext">Got it</button></div>`;
+      const b = $('#qnext'); b.onclick = () => { S.i++; drawItem(); }; b.focus();
+    } else if (ok) {
       S.ok++;
       $('#fb').innerHTML = `<div class="fb good"><b class="g">Correct.</b> ${T.how === 'click' ? esc(label(n)) : ans}</div>`;
       persistPractice();
@@ -580,7 +626,7 @@
   }
   function pageCleared() {
     const T = S.T;
-    show(`<div class="res"><div class="eyebrow">Practice complete</div><h1>All cleared</h1><p class="lead">Now the full test again. Some you knew may have slipped. A perfect run fills the shell.</p>
+    show(`<div class="res"><div class="eyebrow">Practice complete</div><h1>All cleared</h1><p class="lead">Now the full test again. Some you knew may have slipped. A perfect run turns this part of the shell gold.</p>
       <a class="btn primary big" href="#r-${S.tid}-${slug(S.cont)}">Retake the full test<small>${poolOf(T, S.cont).length} ${esc(T.noun)}, no hints</small></a></div>`);
   }
   function celebrate() {
@@ -590,11 +636,12 @@
     save();
     const nextC = activeConts(T).find(x => !contDone(T, x));
     const body = world
-      ? `<h1>Golden shell</h1><p class="lead">You earned the <b>${esc(T.badge)}</b> badge. Every one of ${poolOf(T, 'World').length} ${esc(T.noun)}, perfect.</p>`
-      : `<h1>${esc(c)} is yours</h1><p class="lead">A perfect run. That section of the ${esc(T.name)} shell is filled.</p>`;
+      ? `${turtleSays('<b>You did it!</b> The whole world, and every part of me is gold.')}<h1>Golden shell</h1><p class="lead">You earned the <b>${esc(T.badge)}</b> badge. Every one of ${poolOf(T, 'World').length} ${esc(T.noun)}, perfect.</p>`
+      : `${turtleSays(`<b>Congratulations!</b> You know ${poolOf(T, c).length === 1 ? 'the only' : 'all'} ${countTxt(T, c).replace(/^1 /, '')} in ${esc(c)}.`)}<h1>${esc(c)} is gold</h1><p class="lead">A perfect run. That part of your ${esc(T.name)} shell just turned gold.</p>`;
     const ntp = world ? LIVE.find(x => !isGold(x)) : null;
     const nextBtn = world ? (ntp ? `<a class="btn primary big" href="#t-${ntp.id}">Next dive: ${esc(ntp.name)}<small>Step ${stepNo(ntp)} of ${LIVE.length}</small></a>` : `<a class="btn primary big" href="#home">Back to the dive<small>Every shell is golden</small></a>`) : nextC ? `<a class="btn primary big" href="${testHref(S.tid, nextC)}">Next: ${esc(nextC)}<small>${countTxt(T, nextC)}</small></a>` : `<a class="btn primary big" href="${testHref(S.tid, 'World')}">Take the world test<small>Go for the golden shell</small></a>`;
     show(`<div class="res cele ${world ? 'goldcele' : ''}"><div class="tshell">${shellSVG(T, world ? 260 : 220, {pop: world ? null : c})}</div>${body}${nextBtn}<a class="btn" href="#t-${S.tid}">Back to ${esc(T.name)}</a></div>`);
+    bigCheer();
     S = null;
   }
 
@@ -633,9 +680,9 @@
   }
   function startLearn(tid, cont) {
     const T = TOP[tid], items = poolOf(T, cont), st = cs(tid, cont), groups = groupsFor(items, st);
-    const gi = st.lg && st.lg < groups.length ? st.lg : 0;
+    const gi = st.lg ? Math.min(st.lg, groups.length) - 1 : 0;
     if (!P.intro) P.intro = 1;
-    S = {learn: true, tid, T, cont, items, groups, gi, mi: 0, phase: 'learn', queue: [], i: 0, miss: [], ok: 0, round: 1, hint: 0, locked: false, sel: null, map: null, total: items.length, retried: false};
+    S = {learn: true, tid, T, cont, items, groups, gi, mi: 0, phase: 'learn', queue: [], i: 0, miss: [], ok: 0, round: 1, hint: 0, locked: false, sel: null, map: null, total: items.length, hub: !!st.lg, aced: {}};
     P.last = {tid, cont}; save();
   }
   function mcOptions(n) {
@@ -670,26 +717,72 @@
     }
     const nb = [...(e.neighbours || [])].map(label), bord = T.pool === 'inc' && T.id !== 'flags' && T.id !== 'outlines' && T.id !== 'capitals' ? (nb.length ? `Borders ${nb.slice(0, 6).map(esc).join(', ')}${nb.length > 6 ? ' and ' + (nb.length - 6) + ' more' : ''}` : 'An island, no land borders') : '';
     $('#mans').innerHTML = `<div class="meet"><b>${T.ans === 'cap' ? esc(answerText(T, n)) : esc(label(n))}</b><small>${T.ans === 'cap' ? `Capital of ${esc(label(n))}` : T.show === 'flag' ? 'Flag of ' + esc(label(n)) : ''}${bord ? (T.show === 'flag' || T.ans === 'cap' ? ' · ' : '') + bord : ''}</small></div>
-      <button class="btn primary big" id="lnx">${last ? `Quiz these ${g.length}` : 'Next'}<small>${last ? 'Four choices each' : `${g.length - S.mi - 1} more to meet`}</small></button>`;
-    $('#lnx').onclick = () => { if (!last) { S.mi++; pageMeet(); } else { S.queue = shuf(g); S.i = 0; S.miss = []; S.retried = false; pageQuiz(); } };
+      <button class="btn primary big" id="lnx">${last ? 'Continue' : 'Next'}<small>${last ? `You have met ${g.length === 1 ? 'this one' : 'all ' + g.length}` : `${g.length - S.mi - 1} more to meet`}</small></button>`;
+    $('#lnx').onclick = () => { if (!last) { S.mi++; pageMeet(); } else { const st2 = cs(S.tid, S.cont); st2.lg = Math.max(st2.lg || 0, S.gi + 1); save(); pageHub(); } };
     $('#lskip').onclick = () => { cs(S.tid, S.cont).known = 1; save(); skipNow = S.tid + '-' + slug(S.cont); location.hash = '#r-' + S.tid + '-' + slug(S.cont); };
     const b = $('#lnx'); b && b.focus({preventScroll: true});
   }
+  /* After each five: meet new ones, or check yourself as often as you like, on just these or on everyone met so far. */
+  const metSoFar = () => S.groups.slice(0, S.gi + 1).flat();
+  const turtleSays = txt => `<div class="tsay"><div class="tsm" aria-hidden="true">${NB.MASCOT || '🐢'}</div><p>${txt}</p></div>`;
+  function startCheck(scope, mode, list) {
+    const items = list || (scope === 'all' ? metSoFar() : S.groups[S.gi]);
+    Object.assign(S, {scope, mode, queue: shuf(items), i: 0, miss: [], ok: 0, round: 1, qname: scope === 'miss' ? 'The tricky ones' : scope === 'all' && S.gi ? `All ${items.length}${S.groups[S.gi + 1] ? ' so far' : ''}` : `These ${items.length}`});
+    pageQuiz();
+  }
   function learnAfterCheck() {
-    const miss = [...new Set(S.miss)];
-    if (miss.length && !S.retried) { S.retried = true; S.queue = shuf(miss); S.miss = []; S.i = 0; return drawItem(); }
-    const st = cs(S.tid, S.cont), done = S.gi + 1, G = S.groups.length, T = S.T, learned = S.groups.slice(0, done).reduce((a, x) => a + x.length, 0);
-    st.lg = Math.max(st.lg || 0, done); save();
-    if (done < G) {
-      show(`<div class="res"><div class="eyebrow">${esc(T.name)} · ${esc(S.cont)}</div><h1>${learned} of ${S.items.length} learned</h1><p class="lead">Nice. Next up, ${S.groups[done].length} more.</p>
-        <div class="bar" style="margin:6px auto 18px;max-width:280px"><i style="width:${learned / S.items.length * 100}%"></i></div>
-        <button class="btn primary big" id="lgn">Next ${S.groups[done].length}<small>Group ${done + 1} of ${G}</small></button><a class="btn" href="#t-${S.tid}">Take a break</a></div>`);
-      $('#lgn').onclick = () => { S.gi = done; S.mi = 0; S.map = S.map; S.retried = false; pageMeet(); };
-    } else {
-      show(`<div class="res"><div class="eyebrow">${esc(T.name)} · ${esc(S.cont)}</div><h1>You have met all ${S.items.length}</h1><p class="lead">Now the real test. You type each answer from memory. Anything you miss goes to practice, with free hints.</p>
-        <a class="btn primary big" href="#r-${S.tid}-${slug(S.cont)}">Take the test<small>${S.items.length} ${esc(T.noun)}</small></a><a class="btn" href="#l-${S.tid}-${slug(S.cont)}" id="lrev">Review them again</a></div>`);
-      const r = $('#lrev'); r.onclick = e => { e.preventDefault(); const st2 = cs(S.tid, S.cont); st2.lg = 0; save(); startLearn(S.tid, S.cont); pageMeet(); };
+    const miss = [...new Set(S.miss)], total = S.queue.length, everyone = S.scope === 'all' && S.gi === S.groups.length - 1;
+    if (!miss.length) {
+      S.aced[S.scope + S.gi + S.mode] = 1;
+      if (everyone) return S.T.how === 'click' ? celebrate() : earnPart(S.mode === 'mc' ? 1 : 2);
+      NB.fx && NB.fx.burst('ok');
     }
+    pageHub({total, miss});
+  }
+  function pageHub(res) {
+    const T = S.T, g = S.groups[S.gi], met = metSoFar(), G = S.groups.length, all = S.items.length, next = S.groups[S.gi + 1], n = met.length, hi = hiOf(T, S.cont), click = T.how === 'click';
+    const ways = click ? [['tap', 'Find on the map', '']] : [['mc', 'Multiple choice', 'Pick from four'], ['type', 'Type it', 'Small typos are fine']];
+    const row = (scope, title) => `<div class="chkrow"><b>${title}</b><div>${ways.map(w => `<button type="button" class="chk ${S.aced[scope + S.gi + w[0]] ? 'ok' : ''}" data-s="${scope}" data-m="${w[0]}"><span>${w[1]}${S.aced[scope + S.gi + w[0]] ? ' ✓' : ''}</span>${w[2] ? `<small>${!next && scope === 'all' ? `Turns the shell ${w[0] === 'mc' ? 'bronze' : 'silver'}` : w[2]}</small>` : !next && scope === 'all' ? '<small>Turns the shell gold</small>' : ''}</button>`).join('')}</div></div>`;
+    const perfect = res && !res.miss.length, bad = res && res.miss.length;
+    const head = perfect ? turtleSays(`<b>${res.total === 1 ? 'Correct!' : `All ${res.total} correct!`}</b> ${S.scope === 'miss' ? 'You fixed the tricky ones.' : 'Lovely work.'}`)
+      : bad ? `<h1>${res.total - res.miss.length} of ${res.total}</h1><p class="lead">${res.miss.length === 1 ? 'One is' : res.miss.length + ' are'} still tricky. Try again as often as you like.</p>${chips(T, res.miss)}<button class="btn primary big" id="hmiss">Try ${res.miss.length === 1 ? 'that one' : 'those ' + res.miss.length} again</button>`
+      : `<h1>${next ? `${n} of ${all} met` : all === 1 ? 'You have met it' : `You have met all ${all}`}</h1>${chips(T, g)}`;
+    const meet = next ? `<button class="btn ${bad ? '' : 'primary'} big" id="lgn">Meet ${next.length} new ${next.length === 1 ? 'one' : 'ones'}<small>Group ${S.gi + 2} of ${G}</small></button>` : '';
+    show(`<div class="res hub"><div class="eyebrow">${esc(T.name)} · ${esc(S.cont)}</div>${head}
+      <div class="bar hubbar" role="img" aria-label="${n} of ${all} met"><i style="width:${n / all * 100}%"></i></div>
+      ${meet}
+      <h3 class="sh">${next ? 'Or check yourself' : 'Check yourself'}</h3>
+      ${S.gi ? row('these', g.length === 1 ? 'Just this one' : `Just these ${g.length}`) : ''}${row('all', !S.gi ? (n === 1 ? 'This one' : `These ${n}`) : next ? `All ${n} so far` : `All ${n}`)}
+      ${next || click ? '' : `<a class="btn ${hi >= 2 && !bad ? 'primary' : ''} big" href="#r-${S.tid}-${slug(S.cont)}">Take the gold test<small>All ${all}, exact spelling, no hints</small></a>`}
+      <div class="hublinks"><button type="button" id="hagain">See ${g.length === 1 ? 'it' : 'these ' + g.length} again</button><a href="#t-${S.tid}">Take a break</a></div></div>`);
+    S.hub = true;
+    $$('.chk', app).forEach(b => b.onclick = () => startCheck(b.dataset.s, b.dataset.m));
+    const on = (id, f) => { const b = $(id, app); if (b) b.onclick = f; };
+    on('#lgn', () => { S.gi++; S.mi = 0; pageMeet(); });
+    on('#hagain', () => { S.mi = 0; pageMeet(); });
+    on('#hmiss', () => startCheck('miss', S.mode, res.miss));
+    const f = $('#hmiss', app) || $('#lgn', app); if (f) f.focus({preventScroll: true});
+  }
+  /* a big cheer: shells, stars and little turtles raining down */
+  function bigCheer() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const box = D.createElement('div'); box.className = 'cheer'; box.setAttribute('aria-hidden', 'true');
+    const col = ['#3dffa0', '#ffc83d', '#ff7ab6', '#5ad1ff', '#b89bff'];
+    for (let i = 0; i < 90; i++) { const e = D.createElement('i'), t = i % 9 === 0; if (t) e.textContent = ['🐢', '🐚', '⭐'][(i / 9) % 3]; else e.style.background = col[i % 5]; e.className = t ? 'em' : ''; e.style.cssText += `;left:${Math.random() * 100}%;--x:${(Math.random() - .5) * 160}px;--r:${Math.random() * 900 - 450}deg;animation-delay:${(Math.random() * 1.2).toFixed(2)}s;animation-duration:${(2.2 + Math.random() * 1.6).toFixed(2)}s`; box.appendChild(e); }
+    D.body.appendChild(box); setTimeout(() => box.remove(), 5400);
+  }
+  /* everyone in the continent, all correct: the turtle greets you and that part of the shell changes colour */
+  function earnPart(tier) {
+    const T = S.T, c = S.cont, st = cs(S.tid, c), was = hiOf(T, c), N = S.items.length, name = TN[tier].toLowerCase();
+    st[tier === 1 ? 'b' : 'v'] = {done: Date.now()}; save();
+    const now = hiOf(T, c), up = now > was;
+    show(`<div class="res cele"><div class="tshell">${shellSVG(T, 220, {pop: up ? c : null})}</div>
+      ${turtleSays(`<b>Congratulations!</b> You ${tier === 1 ? 'picked' : 'typed'} ${N === 1 ? 'the only' : 'all'} ${countTxt(T, c).replace(/^1 /, '')} in ${esc(c)} correctly.`)}
+      <h1>${up ? `${esc(c)} is ${name}` : 'Perfect again'}</h1><p class="lead">${up ? `That part of your shell just turned ${name}.` : `That part of your shell is already ${TN[now].toLowerCase()}.`} ${now === 3 ? '' : tier === 1 ? 'Type them all to turn it silver.' : 'Pass the full test with exact spelling to turn it gold.'}</p>
+      ${now === 3 ? '' : tier === 1 && now < 2 ? `<button class="btn primary big" id="ego">Go for silver<small>Type all ${N}, small typos are fine</small></button>` : `<a class="btn primary big" href="#r-${S.tid}-${slug(c)}">Go for gold<small>All ${N}, exact spelling, no hints</small></a>`}
+      <a class="btn" href="#t-${S.tid}">Back to ${esc(T.name)}</a></div>`);
+    bigCheer();
+    const e = $('#ego', app); if (e) e.onclick = () => startCheck('all', 'type');
   }
 
   /* =====================================================================
@@ -703,7 +796,7 @@
   const groupCount = (tid, c) => groupsFor(poolOf(TOP[tid], c), Object.assign({}, peek(tid, c))).length;
   const needsLearn = (tid, c) => { const s = peek(tid, c); return c !== 'World' && poolOf(TOP[tid], c).length > 0 && !s.done && !(s.known && s.tests) && (s.lg || 0) < groupCount(tid, c); };
   const learnTxt = (tid, c) => { const g = peek(tid, c).lg || 0; return g ? `Learning, ${g} of ${groupCount(tid, c)} groups met` : 'Learn them first'; };
-  function testHref(tid, c) { return (needsLearn(tid, c) ? '#l-' : P.intro ? '#r-' : '#q-') + tid + '-' + slug(c); }
+  function testHref(tid, c) { return (needsLearn(tid, c) || (c !== 'World' && !peek(tid, c).done && !peek(tid, c).tests) ? '#l-' : P.intro ? '#r-' : '#q-') + tid + '-' + slug(c); }
   const isFirst = () => !Object.keys(P.t).length && !Object.keys(P.gold).length;
 
   /* the one best thing to do next */
@@ -729,7 +822,7 @@
   const ART = window.LEVEL_ART || {sea: [], hero: [], topic: {}};
   const levelSum = L => { const live = liveOf(L); return {live, all: TOPICS.filter(t => t.lvl === L.id), done: live.reduce((x, T) => x + nDone(T), 0), tot: live.reduce((x, T) => x + activeConts(T).length, 0), gold: live.length > 0 && live.every(isGold)}; };
   const levelTxt = v => v.gold ? 'All golden ★' : v.done ? `${v.done} of ${v.tot} sections` : 'Not started';
-  const startedT = T => Object.keys(P.t[T.id] || {}).some(c => peek(T.id, c).left || peek(T.id, c).done);
+  const startedT = T => Object.keys(P.t[T.id] || {}).some(c => peek(T.id, c).left || peek(T.id, c).lg || peek(T.id, c).done);
   function levelTile(L, here) {
     const v = levelSum(L), n = v.all.length;
     return `<a class="lm-t ${L.id === here ? 'here' : ''}" href="#lv-${L.id}" style="--sea:${ART.sea[L.id] || '#0d2a4a'}"><span class="lm-p">${ART.hero[L.id] || ''}</span><span class="lm-x"><b>${esc(L.name)}</b><span>${esc(L.line)}</span><small>${n} ${n === 1 ? 'topic' : 'topics'}${v.done || v.gold ? ' · ' + levelTxt(v) : ''}</small></span></a>`;
@@ -744,7 +837,7 @@
   const pillHTML = (act, cls) => `<a class="dv-pill ${cls}" href="${act.href}"><span class="dv-play" aria-hidden="true">▶</span><span class="dv-pt"><b>${esc(act.label)}</b><small>${esc(act.sub)}</small></span><span aria-hidden="true">→</span></a>`;
   function nodeHTML(T, i, nt, first) {
     const n = nDone(T), tot = activeConts(T).length, gold = isGold(T), isNext = T === nt;
-    const started = Object.keys(P.t[T.id] || {}).some(c => peek(T.id, c).left || peek(T.id, c).done);
+    const started = Object.keys(P.t[T.id] || {}).some(c => peek(T.id, c).left || peek(T.id, c).lg || peek(T.id, c).done);
     const stat = gold ? `★ ${esc(T.badge)}` : n ? `${n} of ${tot} sections` : started ? 'Started' : 'Not started';
     const tag = gold ? '' : isNext ? `<span class="dv-tag">${first ? 'Start here' : 'Next'}</span>` : '';
     return `<a class="dv-n ${i % 2 ? 'r' : 'l'} ${gold ? 'gold' : ''} ${isNext ? 'next' : ''}" href="#t-${T.id}" data-tid="${T.id}" aria-label="Step ${stepNo(T)} of ${LIVE.length}: ${esc(T.name)}. ${stat}${isNext ? '. ' + (first ? 'Start here' : 'Next up') : ''}"><span class="dv-shell">${shellSVG(T, 64)}</span><span class="dv-lab"><em>Step ${stepNo(T)}</em><b>${esc(T.name)}</b><small>${stat}</small>${tag}</span></a>`;
@@ -862,7 +955,7 @@
       if (!conts.includes(c)) return `<div class="cc cr none"><span class="hx"></span><div><b>${c}</b><small>No ${T.noun} here</small></div></div>`;
       const st = statusOf(T, c), isNext = c === nextC;
       const cta = st.k === 'done' ? 'Retake' : st.k === 'prog' ? 'Continue' : isNext ? (anyStarted ? 'Next' : 'Start here') : 'Start';
-      const href = needsLearn(tid, c) ? testHref(tid, c) : st.k === 'prog' ? `#p-${tid}-${slug(c)}` : st.k === 'done' ? `#r-${tid}-${slug(c)}` : testHref(tid, c);
+      const href = needsLearn(tid, c) || !(peek(tid, c).left || []).length && st.k === 'prog' ? testHref(tid, c) : st.k === 'prog' ? `#p-${tid}-${slug(c)}` : st.k === 'done' ? `#r-${tid}-${slug(c)}` : testHref(tid, c);
       return `<a class="cc cr ${st.k} ${isNext ? 'next' : ''}" href="${href}"><span class="hx">${st.k === 'done' ? '✓' : ''}</span><div><b>${c}</b><small>${countTxt(T, c)} · ${st.t}</small></div><span class="go">${cta} →</span></a>`;
     }).join('');
   }
@@ -877,7 +970,7 @@
     return `<div class="dv-bd" data-close></div><div class="dv-sheet" role="document">
       <div class="dv-grab" id="dvGrab"><i></i></div><button class="dv-x" data-close aria-label="Close">✕</button>
       <div class="dv-sh-top"><div class="dv-sh-shell">${shellSVG(T, 96)}</div><div><div class="eyebrow">${ICON[T.id] || ''} Step ${stepNo(T)} of ${LIVE.length} · ${LEVELS[T.lvl].name}</div><h2 id="dvTitle">${esc(T.name)}</h2><p>${esc(T.blurb)}</p><span class="dv-prog ${gold ? 'g' : ''}">${gold ? '★ ' + esc(T.badge) : `${nDone(T)} of ${tot} sections filled`}</span></div></div>
-      <div class="how3"><span><b>1</b>Learn</span><span><b>2</b>Test</span><span><b>3</b>Practise misses</span></div>
+      <div class="how3"><span><b>1</b>Meet five</span><span><b>2</b>Check yourself</span><span><b>3</b>Turn the shell gold</span></div>
       <h3 class="sh">Pick a continent</h3><div class="crows">${contRowsHTML(T)}</div>
       <h3 class="sh">Then the whole world</h3><div class="crows">${worldRowHTML(T)}</div>
       <p class="dv-foot"><a href="#cal-${T.id}">Not sure where to start?</a>${sd ? ` <span>·</span> <a href="${sd[0]}">${esc(sd[1])} first</a>` : ''}</p></div>`;
@@ -983,11 +1076,11 @@
     [new RegExp('^([lqrp]-(?:' + LIVEIDS + ')-[a-z-]+)$'), ready((a, spec) => {
       const m = spec.match(/^([lqrp])-([a-z]+)-([a-z-]+)$/), k = m[1], tid = m[2], cont = unslug(m[3]), T = TOP[tid];
       if (!T || !cont) return go('#home');
-      if (k !== 'l' && needsLearn(tid, cont) && skipNow !== tid + '-' + m[3]) { history.replaceState(null, '', '#l-' + tid + '-' + m[3]); app = a; startLearn(tid, cont); pageMeet(); return () => { S = null; }; }
+      if (k !== 'l' && needsLearn(tid, cont) && skipNow !== tid + '-' + m[3]) { history.replaceState(null, '', '#l-' + tid + '-' + m[3]); app = a; startLearn(tid, cont); S.hub ? pageHub() : pageMeet(); return () => { S = null; }; }
       if (k === 'l') skipNow = '';
       if (k === 'q') { pageIntro(a, tid, cont); return; }
       app = a;
-      if (k === 'l') { if (cont === 'World' || !poolOf(T, cont).length) return go('#t-' + tid); startLearn(tid, cont); pageMeet(); return () => { S = null; }; }
+      if (k === 'l') { if (cont === 'World' || !poolOf(T, cont).length) return go('#t-' + tid); startLearn(tid, cont); S.hub ? pageHub() : pageMeet(); return () => { S = null; }; }
       if (cont === 'World' && !allDone(T)) return go('#t-' + tid);
       if (!poolOf(T, cont).length) return go('#t-' + tid);
       if (k === 'p' && !(peek(tid, cont).left || []).length) return go('#r-' + tid + '-' + slug(cont));
