@@ -40,7 +40,7 @@
   /* ---------- merging progress: keep the furthest, never take back a golden shell ---------- */
   function mergeCont(x, y) {
     x = x || {}; y = y || {};
-    const won = {}; ['b', 'v'].forEach(k => { const m = Math.max((x[k] || {}).done || 0, (y[k] || {}).done || 0); if (m) won[k] = {done: m}; }); if (x.known || y.known) won.known = 1;
+    const won = {}; ['b', 'v'].forEach(k => { const m = Math.max((x[k] || {}).done || 0, (y[k] || {}).done || 0); if (m) won[k] = {done: m}; }); if (x.known || y.known) won.known = 1; const far = (x.lg || 0) >= (y.lg || 0) ? x : y; if (far.lg) won.lb = far.lb; /* which order those groups were taught in */
     const dx = x.done || 0, dy = y.done || 0;
     if (dx || dy) { const base = dx >= dy ? x : y; return Object.assign({}, base, {done: Math.max(dx, dy), left: [], round: 1, tests: Math.max(x.tests || 0, y.tests || 0), lg: Math.max(x.lg || 0, y.lg || 0)}, won); }
     const lx = (x.left || []).length, ly = (y.left || []).length;
